@@ -191,7 +191,7 @@ export const SearchPage: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in pb-12">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
           AI Search & Filters
         </h1>
         <p className="text-xs text-slate-500">
@@ -200,8 +200,8 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Search and Filters Bar */}
-      <form onSubmit={handleSearchSubmit} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-        <div className="relative flex items-center gap-2">
+      <form onSubmit={handleSearchSubmit} className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+        <div className="relative flex flex-col sm:flex-row items-stretch gap-2">
           <div className="relative flex-1">
             <SearchIcon className="w-5 h-5 text-slate-400 absolute left-4 top-3" />
             <input
@@ -209,25 +209,26 @@ export const SearchPage: React.FC = () => {
               placeholder="Search concepts, topics or questions (e.g. 'CAP Theorem', 'Recursion')..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-hidden"
+              className="w-full pl-12 pr-4 py-3 sm:py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-hidden"
             />
           </div>
 
           <button
             type="submit"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition shrink-0"
+            className="flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition shrink-0"
           >
             <SearchIcon className="w-4 h-4" />
             <span>AI Search</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 pt-1">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
             <Filter className="w-3.5 h-3.5" /> Filter by:
           </div>
 
           {/* Status filter */}
+          <div className="w-full sm:w-auto">
           <CustomSelect
             value={statusFilter}
             onChange={(val: string) => {
@@ -240,8 +241,10 @@ export const SearchPage: React.FC = () => {
               { value: 'completed', label: 'Completed Topics only' }
             ]}
           />
+          </div>
 
           {/* Subject filter */}
+          <div className="w-full sm:w-auto">
           <CustomSelect
             value={selectedSubjectId}
             onChange={(val: string) => {
@@ -257,6 +260,7 @@ export const SearchPage: React.FC = () => {
               }))
             ]}
           />
+          </div>
 
           {(query || statusFilter !== 'all' || selectedSubjectId) && (
             <button
@@ -268,7 +272,7 @@ export const SearchPage: React.FC = () => {
                 setResults({ subjects: [], units: [], topics: [], notes: [], materials: [] });
                 setAiInsight(null);
               }}
-              className="text-xs text-rose-500 hover:underline font-semibold ml-auto"
+              className="self-start sm:ml-auto text-xs text-rose-500 hover:underline font-semibold py-1"
             >
               Clear filters
             </button>

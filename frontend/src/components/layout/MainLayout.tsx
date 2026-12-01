@@ -204,13 +204,13 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
 
       {/* Main Content Viewport */}
       <main className="flex-1 min-w-0 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-4 py-5 sm:p-6 lg:p-8">
+        <div className="max-w-7xl mx-auto px-3 py-4 pb-24 sm:p-6 lg:p-8">
           {children}
         </div>
       </main>
 
       {/* Mobile Sticky Quick Navigation Bar (Core 4 items; AI Search is in the header) */}
-      <div className="md:hidden sticky bottom-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around">
+      <nav aria-label="Primary navigation" className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1">
         {navItems.filter(item => item.path !== '/search' && item.path !== '/settings').map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
@@ -218,18 +218,19 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center gap-1 p-1.5 rounded-xl text-[10px] font-semibold transition ${
+              aria-label={item.label}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-xl text-[10px] font-semibold transition ${
                 active
                   ? 'text-blue-600 dark:text-blue-400'
                   : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span>{item.label}</span>
+              <span className="max-w-full truncate">{{ Dashboard: 'Home', 'My Subjects': 'Subjects', 'Revision Notes': 'Notes', 'AI Tutor': 'AI Tutor' }[item.label]}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
     </div>
   );
 };

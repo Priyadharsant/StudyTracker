@@ -369,17 +369,17 @@ export const SubjectDetailPage: React.FC = () => {
   const progressPercent = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
 
   return (
-    <div className="space-y-6 animate-in fade-in pb-12">
+    <div className="space-y-4 sm:space-y-6 animate-in fade-in pb-12">
       {/* Top Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition"
+          className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition self-start"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             type="button"
             onClick={() => setShareModalOpen(true)}
@@ -396,14 +396,16 @@ export const SubjectDetailPage: React.FC = () => {
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl hover:bg-amber-100 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Progress</span>
+              <span className="hidden sm:inline">Reset Progress</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setDeleteSubjectConfirmOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl hover:bg-rose-100 transition"
+          title="Delete Subject"
+          aria-label="Delete Subject"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl hover:bg-rose-100 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Delete Subject</span>
@@ -467,10 +469,10 @@ export const SubjectDetailPage: React.FC = () => {
       </div>
 
       {/* Control Bar: Search topics, Filter status, Add Unit button */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-2xl sm:rounded-none bg-white dark:bg-slate-900 sm:bg-transparent sm:dark:bg-transparent border border-slate-200 dark:border-slate-800 sm:border-0 p-3 sm:p-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1 min-w-0">
           {/* Topic search */}
-          <div className="relative flex-1 sm:max-w-xs">
+          <div className="relative w-full sm:flex-1 sm:max-w-xs">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
             <input
               type="text"
@@ -482,10 +484,10 @@ export const SubjectDetailPage: React.FC = () => {
           </div>
 
           {/* Completion status filter */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+          <div className="grid grid-cols-3 items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-[11px] sm:text-xs font-medium">
             <button
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center leading-tight ${
                 statusFilter === 'all'
                   ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -495,7 +497,7 @@ export const SubjectDetailPage: React.FC = () => {
             </button>
             <button
               onClick={() => setStatusFilter('pending')}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center leading-tight ${
                 statusFilter === 'pending'
                   ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -505,7 +507,7 @@ export const SubjectDetailPage: React.FC = () => {
             </button>
             <button
               onClick={() => setStatusFilter('completed')}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-1.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center leading-tight ${
                 statusFilter === 'completed'
                   ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -517,11 +519,11 @@ export const SubjectDetailPage: React.FC = () => {
         </div>
 
         {/* Add Unit Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setChoiceModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition"
+            className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition"
           >
             <Plus className="w-4 h-4" />
             <span>Add Unit / Chapter</span>
