@@ -5,7 +5,8 @@ export interface INote extends Document {
   subjectId: Types.ObjectId;
   unitId: Types.ObjectId;
   topicId: Types.ObjectId;
-  content: string; // Rich-text HTML or JSON string
+  content: string; // Markdown source or rich-text HTML
+  contentFormat: 'markdown' | 'html';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -16,7 +17,8 @@ const NoteSchema = new Schema<INote>(
     subjectId: { type: Schema.Types.ObjectId, ref: 'Subject', required: true, index: true },
     unitId: { type: Schema.Types.ObjectId, ref: 'Unit', required: true, index: true },
     topicId: { type: Schema.Types.ObjectId, ref: 'Topic', required: true, index: true },
-    content: { type: String, default: '' }
+    content: { type: String, default: '' },
+    contentFormat: { type: String, enum: ['markdown', 'html'], default: 'html' }
   },
   { timestamps: true }
 );

@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
+import { MarkdownViewer } from '../common/MarkdownViewer';
+import { NotesThemeToggle } from '../common/NotesThemeToggle';
 
 interface AiNoteGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
   topicTitle: string;
-  onInsertNote: (htmlContent: string, mode: 'replace' | 'append') => void;
+  onInsertNote: (markdownContent: string, mode: 'replace' | 'append') => void;
 }
 
 type ExamPreset = '16-mark' | '8-mark' | '2-mark' | 'custom';
@@ -34,8 +36,10 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
   const [specification, setSpecification] = useState('');
   const [sourceText, setSourceText] = useState('');
   const [loading, setLoading] = useState(false);
-  const [generatedHtml, setGeneratedHtml] = useState<string | null>(null);
+  const [generatedMarkdown, setGeneratedMarkdown] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [sourceHadPassMarker, setSourceHadPassMarker] = useState(false);
+  const [responseComplete, setResponseComplete] = useState(true);
 
   if (!isOpen) return null;
 
@@ -78,8 +82,10 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
 
   const handleGenerate = async () => {
     setLoading(true);
-    setGeneratedHtml(null);
+    setGeneratedMarkdown(null);
     setSummary(null);
+    setResponseComplete(true);
+    setSourceHadPassMarker(/PASS\s+MARKER/i.test(sourceText));
 
     try {
       const res = await api.post('/ai/generate-notes', {
@@ -89,8 +95,9 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
         sourceText: sourceText.trim() || undefined
       });
 
-      if (res.data.success && res.data.htmlContent) {
-        setGeneratedHtml(res.data.htmlContent);
+      if (res.data.success && res.data.markdownContent) {
+        setGeneratedMarkdown(res.data.markdownContent);
+        setResponseComplete(res.data.complete !== false);
         setSummary(res.data.summary || `Generated ${preset} notes successfully.`);
         toast('Notes generated with AI!', 'success');
       } else {
@@ -104,19 +111,16 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
   };
 
   const handleApply = (mode: 'replace' | 'append') => {
-    if (!generatedHtml) return;
-    onInsertNote(generatedHtml, mode);
+    if (!generatedMarkdown) return;
+    onInsertNote(generatedMarkdown, mode);
     toast(mode === 'replace' ? 'Note updated with AI notes' : 'AI notes appended', 'success');
     onClose();
   };
 
   const handleCopy = () => {
-    if (!generatedHtml) return;
-    // Strip tags for clean text clipboard or copy html directly
-    const tempEl = document.createElement('div');
-    tempEl.innerHTML = generatedHtml;
-    navigator.clipboard.writeText(tempEl.innerText || generatedHtml);
-    toast('Copied note text to clipboard', 'info');
+    if (!generatedMarkdown) return;
+    navigator.clipboard.writeText(generatedMarkdown);
+    toast('Copied Markdown to clipboard', 'info');
   };
 
   return (
@@ -137,12 +141,16 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <NotesThemeToggle />
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
+              aria-label="Close AI note generator"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Content Body */}
@@ -242,7 +250,7 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
           </div>
 
           {/* Generated Result Preview */}
-          {generatedHtml && (
+          {generatedMarkdown && (
             <div className="border border-purple-200 dark:border-purple-900/50 bg-purple-50/30 dark:bg-purple-950/20 rounded-2xl p-4 sm:p-5 space-y-3.5 animate-in fade-in">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/60 dark:border-purple-800/40 pb-3">
                 <div className="flex items-center gap-2">
@@ -258,30 +266,41 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
                     className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
                   >
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Text</span>
+                    <span>Copy Markdown</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApply('append')}
-                    className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-lg transition"
+                    disabled={!responseComplete}
+                    className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-lg transition disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span>Append</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApply('replace')}
-                    className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-xs"
+                    disabled={!responseComplete}
+                    className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span>Replace Entire Note</span>
                   </button>
                 </div>
               </div>
 
-              {/* Rendered HTML snippet preview */}
-              <div
-                className="max-h-80 overflow-y-auto p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 study-notes-content text-slate-800 dark:text-slate-200"
-                dangerouslySetInnerHTML={{ __html: generatedHtml }}
-              />
+              {sourceHadPassMarker && !/PASS\s+MARKER/i.test(generatedMarkdown) && (
+                <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  The source contained a PASS MARKER, but the completed AI response does not. Verify the response before saving; the save flow will preserve exactly what is shown here.
+                </p>
+              )}
+              {!responseComplete && (
+                <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+                  The AI response hit its output limit and is incomplete. Shorten the source and regenerate before saving.
+                </p>
+              )}
+              {/* Rendered Markdown preview */}
+              <div className="max-h-80 overflow-y-auto p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200">
+                <MarkdownViewer content={generatedMarkdown} />
+              </div>
             </div>
           )}
         </div>

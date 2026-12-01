@@ -23,6 +23,7 @@ import { DocumentViewerModal } from '../components/common/DocumentViewerModal';
 import { RevisionNotesModal } from '../components/notes/RevisionNotesModal';
 import { useToast } from '../contexts/ToastContext';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { MarkdownViewer } from '../components/common/MarkdownViewer';
 
 export const SearchPage: React.FC = () => {
   const { toast } = useToast();
@@ -141,28 +142,6 @@ export const SearchPage: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     executeSearch(query, selectedSubjectId, statusFilter);
-  };
-
-  // Helper to render bold text or simple markdown formatting cleanly without raw stars
-  const formatAiText = (text: string) => {
-    return text.split('\n').map((line, lineIdx) => {
-      // Split bold markers **word**
-      const parts = line.split(/(\*\*.*?\*\*)/g);
-      return (
-        <p key={lineIdx} className={line.trim() === '' ? 'h-2' : 'min-h-[1.25rem]'}>
-          {parts.map((part, partIdx) => {
-            if (part.startsWith('**') && part.endsWith('**')) {
-              return (
-                <strong key={partIdx} className="font-bold text-slate-900 dark:text-white">
-                  {part.slice(2, -2)}
-                </strong>
-              );
-            }
-            return <React.Fragment key={partIdx}>{part}</React.Fragment>;
-          })}
-        </p>
-      );
-    });
   };
 
   const copyAiKeyPoints = () => {
@@ -333,7 +312,7 @@ export const SearchPage: React.FC = () => {
           {/* AI Response Body */}
           {aiInsight.summary && (
             <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal space-y-1">
-              {formatAiText(aiInsight.summary)}
+              <MarkdownViewer content={aiInsight.summary} compact />
             </div>
           )}
 
@@ -525,7 +504,6 @@ export const SearchPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {results.notes.map((n) => {
                   const topic = typeof n.topicId === 'object' ? n.topicId : null;
-                  const cleanText = n.content.replace(/<[^>]*>?/gm, '').trim();
                   return (
                     <div
                       key={n._id}
@@ -545,9 +523,9 @@ export const SearchPage: React.FC = () => {
                           </button>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono line-clamp-2 mt-1">
-                        {cleanText}
-                      </p>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-h-12 overflow-hidden">
+                        <MarkdownViewer content={n.content} compact />
+                      </div>
                     </div>
                   );
                 })}

@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import {
   Sparkles,
   Send,
@@ -19,6 +17,7 @@ import { Subject } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { MarkdownViewer } from '../components/common/MarkdownViewer';
 
 interface ChatMessage {
   id: string;
@@ -176,22 +175,15 @@ export const AiChatPage: React.FC = () => {
 
   // Helper to format markdown cleanly with bold, italic, lists, and code blocks
   const renderMessageContent = (text: string, isUser: boolean) => {
-    if (isUser) {
-      return <div className="whitespace-pre-wrap">{text}</div>;
-    }
-    return (
-      <div className="prose prose-sm dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 leading-relaxed [&>p]:mb-2.5 [&>p:last-child]:mb-0 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>li]:mb-1 [&>strong]:text-slate-900 dark:[&>strong]:text-white [&>strong]:font-bold [&>em]:italic [&>code]:bg-slate-200/70 dark:[&>code]:bg-slate-700/60 [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-xs [&>pre]:bg-slate-900 [&>pre]:text-slate-100 [&>pre]:p-3 [&>pre]:rounded-xl [&>pre]:my-2 [&>h1]:text-base [&>h2]:text-sm [&>h3]:text-sm [&>h1]:font-bold [&>h2]:font-bold [&>h3]:font-bold">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
-      </div>
-    );
+    return <MarkdownViewer content={text} className={isUser ? 'markdown-viewer--user' : ''} compact />;
   };
 
   const selectedSubject = subjects.find(s => s._id === selectedSubjectId);
 
   return (
-    <div className="h-[calc(100vh-5rem)] md:h-[calc(100vh-3.5rem)] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden animate-in fade-in">
+    <div className="h-full min-h-0 w-full flex flex-col bg-white dark:bg-slate-950 border-y border-slate-200 dark:border-slate-800 md:border-x-0 rounded-none shadow-none overflow-hidden animate-in fade-in">
       {/* Top Header */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/60 shrink-0">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
             <Sparkles className="w-5 h-5" />
@@ -259,7 +251,7 @@ export const AiChatPage: React.FC = () => {
       )}
 
       {/* Chat Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/40 dark:bg-slate-950">
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           return (
@@ -281,15 +273,11 @@ export const AiChatPage: React.FC = () => {
                 className={`max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                   isUser
                     ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-slate-700/60'
+                    : 'bg-slate-100 dark:bg-[#172a48] text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-[#29415f]'
                 }`}
               >
                 <div className="space-y-1">
-                  {isUser ? (
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
-                  ) : (
-                    renderMessageContent(msg.content, isUser)
-                  )}
+                  {renderMessageContent(msg.content, isUser)}
                 </div>
                 <span
                   className={`text-[10px] block mt-1.5 ${
@@ -309,7 +297,7 @@ export const AiChatPage: React.FC = () => {
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4 animate-spin" />
             </div>
-            <div className="bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 rounded-2xl px-4 py-3 flex items-center gap-2">
+            <div className="bg-slate-100 dark:bg-[#172a48] border border-slate-200/60 dark:border-[#29415f] rounded-2xl px-4 py-3 flex items-center gap-2">
               <Loader2 className="w-4 h-4 text-purple-600 animate-spin" />
               <span className="text-xs text-slate-500 font-medium">Tutor is preparing explanation...</span>
             </div>
@@ -320,7 +308,7 @@ export const AiChatPage: React.FC = () => {
       </div>
 
       {/* Quick Prompts Chips */}
-      <div className="px-4 sm:px-6 py-2 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+      <div className="px-4 sm:px-6 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
         <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
           <HelpCircle className="w-3.5 h-3.5 text-purple-500" /> Prompts:
         </span>
@@ -330,7 +318,7 @@ export const AiChatPage: React.FC = () => {
             type="button"
             onClick={() => handleSend(q.text)}
             disabled={loading}
-            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-700 text-slate-700 dark:text-slate-300 hover:text-purple-600 transition shrink-0 disabled:opacity-50"
+            className="text-xs font-medium px-2.5 py-1 rounded-lg bg-white dark:bg-[#172a48] border border-slate-200 dark:border-[#29415f] hover:border-purple-300 dark:hover:border-purple-700 text-slate-700 dark:text-slate-300 hover:text-purple-600 transition shrink-0 disabled:opacity-50"
           >
             {q.label}
           </button>
@@ -338,7 +326,7 @@ export const AiChatPage: React.FC = () => {
       </div>
 
       {/* Input Composer */}
-      <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 shrink-0">
         <div className="relative flex items-end gap-2">
           <textarea
             rows={2}
@@ -347,7 +335,7 @@ export const AiChatPage: React.FC = () => {
             onKeyDown={handleKeyDown}
             placeholder="Ask any doubt, concept explanation, or exam tip... (Press Enter to send)"
             disabled={loading}
-            className="w-full resize-none p-3 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-purple-500 outline-hidden transition"
+            className="w-full resize-none p-3 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#29415f] bg-slate-50 dark:bg-[#172a48] text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-purple-500 outline-hidden transition"
           />
           <button
             type="button"

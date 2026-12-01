@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { MarkdownViewer } from '../components/common/MarkdownViewer';
 import {
   BookOpen,
   CheckCircle2,
@@ -580,13 +581,9 @@ export const SharedSubjectPage: React.FC = () => {
                 Close
               </button>
             </div>
-            <div className="p-5 overflow-y-auto flex-1 prose prose-sm dark:prose-invert max-w-none text-xs leading-relaxed">
+            <div className="p-5 overflow-y-auto flex-1 text-xs leading-relaxed">
               {activeNotesTopic.notes && activeNotesTopic.notes.length > 0 ? (
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: activeNotesTopic.notes[0].content || '<p>No content in this note.</p>'
-                  }}
-                />
+                <MarkdownViewer content={activeNotesTopic.notes[0].content || ''} compact />
               ) : (
                 <p className="text-slate-400">No notes attached.</p>
               )}

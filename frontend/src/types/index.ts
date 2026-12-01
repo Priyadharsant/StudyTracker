@@ -83,6 +83,7 @@ export interface Note {
   unitId: string | { _id: string; name: string };
   topicId: string | { _id: string; title: string; completed?: boolean };
   content: string;
+  contentFormat?: 'markdown' | 'html';
   createdAt: string;
   updatedAt: string;
 }

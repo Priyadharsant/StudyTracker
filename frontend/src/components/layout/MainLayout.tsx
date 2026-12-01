@@ -36,7 +36,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors duration-200">
+    <div className="h-dvh min-h-dvh overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors duration-200">
       {/* Mobile Top Header */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
         <Link to="/" className="flex items-center gap-2.5 font-bold text-base text-blue-600 dark:text-blue-400">
@@ -203,14 +203,16 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       )}
 
       {/* Main Content Viewport */}
-      <main className="flex-1 min-w-0 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-3 py-4 pb-24 sm:p-6 lg:p-8">
+      <main className={`flex-1 min-h-0 min-w-0 overflow-y-auto ${isActive('/chat') ? 'overflow-hidden' : ''}`}>
+        <div className={isActive('/chat')
+          ? 'h-full w-full max-w-none p-0'
+          : 'max-w-7xl mx-auto px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8'}>
           {children}
         </div>
       </main>
 
-      {/* Mobile Sticky Quick Navigation Bar (Core 4 items; AI Search is in the header) */}
-      <nav aria-label="Primary navigation" className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1">
+      {/* Mobile Quick Navigation Bar (Core 4 items; AI Search is in the header) */}
+      <nav aria-label="Primary navigation" className="md:hidden relative z-30 shrink-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1">
         {navItems.filter(item => item.path !== '/search' && item.path !== '/settings').map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);

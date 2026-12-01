@@ -317,7 +317,8 @@ export const generateAINotes = async (req: AuthenticatedRequest, res: Response):
 
     res.json({
       success: true,
-      htmlContent: result.htmlContent,
+      markdownContent: result.markdownContent,
+      complete: result.complete,
       summary: result.summary
     });
   } catch (error: any) {

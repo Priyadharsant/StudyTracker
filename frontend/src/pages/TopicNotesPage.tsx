@@ -25,6 +25,7 @@ import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PromptModal } from '../components/common/PromptModal';
 import { AiNoteGeneratorModal } from '../components/notes/AiNoteGeneratorModal';
+import { MarkdownViewer } from '../components/common/MarkdownViewer';
 
 export const TopicNotesPage: React.FC = () => {
   const { topicId } = useParams<{ topicId: string }>();
@@ -33,6 +34,7 @@ export const TopicNotesPage: React.FC = () => {
 
   const [topic, setTopic] = useState<any>(null);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [markdownContent, setMarkdownContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export const TopicNotesPage: React.FC = () => {
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ link: false }),
       LinkExtension.configure({
         openOnClick: true,
         autolink: true
@@ -75,8 +77,12 @@ export const TopicNotesPage: React.FC = () => {
         if (res.data.success && res.data.note) {
           setNoteId(res.data.note._id);
           const content = res.data.note.content || '';
-          if (editor && editor.getHTML() !== content) {
-            editor.commands.setContent(content);
+          if (res.data.note.contentFormat === 'markdown') {
+            setMarkdownContent(content);
+            editor?.commands.setContent('', { emitUpdate: false });
+          } else {
+            setMarkdownContent(null);
+            if (editor && editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false });
           }
           if (res.data.note.updatedAt) {
             setLastSaved(new Date(res.data.note.updatedAt).toLocaleTimeString());
@@ -99,13 +105,15 @@ export const TopicNotesPage: React.FC = () => {
     };
   }, [topicId, editor]);
 
-  const saveNote = async (contentToSave?: string, isAuto = false) => {
-    if (!editor || !topicId) return;
-    const content = contentToSave !== undefined ? contentToSave : editor.getHTML();
+  const saveNote = async (contentToSave?: string, isAuto = false, contentFormat: 'markdown' | 'html' = 'html') => {
+    if (!topicId || (!editor && contentFormat === 'html')) return;
+    const content = contentToSave !== undefined
+      ? contentToSave
+      : contentFormat === 'markdown' ? (markdownContent || '') : editor?.getHTML() || '';
 
     setSaving(true);
     try {
-      const res = await api.post(`/topics/${topicId}/notes`, { content });
+      const res = await api.post(`/topics/${topicId}/notes`, { content, contentFormat });
       if (res.data.success) {
         setNoteId(res.data.note._id);
         setLastSaved(new Date().toLocaleTimeString());
@@ -120,22 +128,23 @@ export const TopicNotesPage: React.FC = () => {
     }
   };
 
-  const handleInsertAiNote = (htmlContent: string, mode: 'replace' | 'append') => {
+  const handleInsertAiNote = (markdownSource: string, mode: 'replace' | 'append') => {
     if (!editor) return;
-    if (mode === 'replace') {
-      editor.commands.setContent(htmlContent);
-    } else {
-      const current = editor.getHTML();
-      editor.commands.setContent(`${current}<hr/>${htmlContent}`);
-    }
-    saveNote(editor.getHTML(), false);
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    const content = mode === 'replace'
+      ? markdownSource
+      : `${markdownContent ?? editor.getHTML()}\n\n---\n\n${markdownSource}`;
+    setMarkdownContent(content);
+    editor.commands.setContent('', { emitUpdate: false });
+    void saveNote(content, false, 'markdown');
   };
 
   const handleDelete = async () => {
     if (!noteId) return;
     try {
       await api.delete(`/notes/${noteId}`);
-      if (editor) editor.commands.setContent('');
+      if (editor) editor.commands.setContent('', { emitUpdate: false });
+      setMarkdownContent(null);
       setLastSaved(null);
       toast('Note cleared', 'info');
       setDeleteConfirmOpen(false);
@@ -192,7 +201,7 @@ export const TopicNotesPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => saveNote()}
+            onClick={() => saveNote(markdownContent ?? editor?.getHTML() ?? '', false, markdownContent !== null ? 'markdown' : 'html')}
             disabled={saving}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
           >
@@ -216,7 +225,7 @@ export const TopicNotesPage: React.FC = () => {
       {/* Editor Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden flex flex-col min-h-[65vh]">
         {/* Formatting Toolbar */}
-        {editor && (
+        {editor && markdownContent === null && (
           <div className="flex flex-wrap items-center gap-1 px-4 py-2 bg-slate-100/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 backdrop-blur-md">
             <button
               type="button"
@@ -303,13 +312,14 @@ export const TopicNotesPage: React.FC = () => {
             </button>
           </div>
         )}
-
         {/* Editor Body */}
-        <div className="flex-1 p-5 sm:p-8 bg-white dark:bg-slate-900 focus-within:ring-0">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 bg-white dark:bg-slate-900 focus-within:ring-0">
           {loading ? (
             <div className="flex items-center justify-center h-48 text-slate-400">
               Loading note content...
             </div>
+          ) : markdownContent !== null ? (
+            <MarkdownViewer content={markdownContent} />
           ) : (
             <EditorContent
               editor={editor}

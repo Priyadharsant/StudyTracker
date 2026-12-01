@@ -27,7 +27,8 @@ export const getNotesByTopic = async (req: AuthenticatedRequest, res: Response):
       subjectId: topic.subjectId,
       unitId: topic.unitId,
       topicId: topic._id,
-      content: ''
+      content: '',
+      contentFormat: 'html'
     });
   }
 
@@ -60,6 +61,7 @@ export const createOrUpdateNote = async (req: AuthenticatedRequest, res: Respons
     {
       $set: {
         content: parseResult.data.content,
+        contentFormat: parseResult.data.contentFormat,
         subjectId: topic.subjectId,
         unitId: topic.unitId
       }
@@ -87,7 +89,7 @@ export const updateNoteById = async (req: AuthenticatedRequest, res: Response): 
 
   const note = await Note.findOneAndUpdate(
     { _id: id, ownerId: userId },
-    { $set: { content: parseResult.data.content } },
+    { $set: { content: parseResult.data.content, contentFormat: parseResult.data.contentFormat } },
     { new: true }
   );
 

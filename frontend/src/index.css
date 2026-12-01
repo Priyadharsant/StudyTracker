@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -14,6 +15,9 @@
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
+    --code-background: 220 14% 96%;
+    --table-background: 210 40% 98%;
+    --table-header-background: 214 32% 91%;
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
     --destructive: 0 84.2% 60.2%;
@@ -37,6 +41,9 @@
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
+    --code-background: 215 28% 17%;
+    --table-background: 215 28% 17%;
+    --table-header-background: 215 25% 27%;
     --accent: 240 3.7% 15.9%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
@@ -54,11 +61,16 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  background-color: #f8fafc;
+}
+
+html.dark {
+  background-color: #020617;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -178,4 +190,309 @@ body {
   margin: 0.75rem 0;
   display: inline-block;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* Shared Markdown display used by chat, notes, previews, and shared content. */
+.markdown-viewer {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  line-height: 1.65;
+  color: hsl(var(--foreground));
+}
+
+.markdown-viewer > :first-child {
+  margin-top: 0;
+}
+
+.markdown-viewer > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-viewer p {
+  margin: 0 0 0.75rem;
+}
+
+.markdown-viewer h1,
+.markdown-viewer h2,
+.markdown-viewer h3,
+.markdown-viewer h4,
+.markdown-viewer h5,
+.markdown-viewer h6 {
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 1rem 0 0.5rem;
+}
+
+.markdown-viewer h1 { font-size: 1.5rem; }
+.markdown-viewer h2 { font-size: 1.3rem; }
+.markdown-viewer h3 { font-size: 1.125rem; }
+.markdown-viewer h4,
+.markdown-viewer h5,
+.markdown-viewer h6 { font-size: 1rem; }
+
+.markdown-viewer ul,
+.markdown-viewer ol {
+  margin: 0 0 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.markdown-viewer ul { list-style: disc; }
+.markdown-viewer ol { list-style: decimal; }
+.markdown-viewer li { margin: 0.2rem 0; padding-left: 0.15rem; }
+.markdown-viewer li > p { margin: 0.25rem 0; }
+.markdown-viewer input[type='checkbox'] { margin-right: 0.4rem; accent-color: #2563eb; }
+
+.markdown-viewer blockquote {
+  border-left: 3px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  margin: 0.75rem 0;
+  padding: 0.2rem 0 0.2rem 0.9rem;
+}
+
+.markdown-viewer hr { border: 0; border-top: 1px solid hsl(var(--border)); margin: 1rem 0; }
+.markdown-viewer a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 2px; }
+.markdown-viewer img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+
+.markdown-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 0.75rem 0 1rem;
+}
+
+.markdown-viewer table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+}
+
+.markdown-viewer th,
+.markdown-viewer td {
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--table-background));
+  color: hsl(var(--foreground));
+  padding: 0 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown-viewer .markdown-table-scroll code {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.markdown-viewer th { background: hsl(var(--table-header-background)); font-weight: 700; }
+
+.markdown-viewer :not(pre) > code {
+  background: hsl(var(--code-background));
+  color: hsl(var(--foreground));
+  border-radius: 0.25rem;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.12rem 0.3rem;
+}
+
+.markdown-viewer pre,
+.markdown-viewer__diagram-loading,
+.markdown-viewer__diagram-error pre {
+  background: hsl(var(--code-background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.65rem;
+  color: hsl(var(--foreground));
+  margin: 0.75rem 0 1rem;
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.85rem 1rem;
+  tab-size: 2;
+}
+
+.markdown-viewer pre code { background: transparent; display: block; font-size: 0.85em; min-width: max-content; white-space: pre; }
+.markdown-viewer .hljs { background: transparent; color: inherit; padding: 0; }
+.markdown-code-block {
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.65rem;
+  background: hsl(var(--code-background));
+  margin: 0.75rem 0 1rem;
+}
+.markdown-code-block__toolbar { display: flex; justify-content: flex-end; padding: 0.25rem 0.35rem 0; }
+.markdown-code-block__copy {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.markdown-code-block__copy:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
+.markdown-code-block__copy:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.markdown-code-block__copy svg { width: 1.1rem; height: 1.1rem; }
+.markdown-code-block__copy.is-success { color: #16a34a; }
+.markdown-code-block__copy.is-error { color: #dc2626; }
+.markdown-code-block__scroll { max-width: 100%; overflow: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+.markdown-code-block__scroll pre { background: transparent; border: 0; border-radius: 0; margin: 0; max-width: none; overflow: visible; padding-top: 0.35rem; }
+.dark .markdown-code-block { background: #111b2b; }
+.dark .markdown-code-block__scroll pre { background: transparent; }
+.dark .markdown-viewer .hljs-doctag,
+.dark .markdown-viewer .hljs-keyword,
+.dark .markdown-viewer .hljs-meta .hljs-keyword,
+.dark .markdown-viewer .hljs-template-tag,
+.dark .markdown-viewer .hljs-template-variable,
+.dark .markdown-viewer .hljs-type,
+.dark .markdown-viewer .hljs-variable.language_ { color: #ff7b72; }
+.dark .markdown-viewer .hljs-title,
+.dark .markdown-viewer .hljs-title.class_,
+.dark .markdown-viewer .hljs-title.function_ { color: #d2a8ff; }
+.dark .markdown-viewer .hljs-attr,
+.dark .markdown-viewer .hljs-attribute,
+.dark .markdown-viewer .hljs-literal,
+.dark .markdown-viewer .hljs-meta,
+.dark .markdown-viewer .hljs-number,
+.dark .markdown-viewer .hljs-operator,
+.dark .markdown-viewer .hljs-variable { color: #79c0ff; }
+.dark .markdown-viewer .hljs-string,
+.dark .markdown-viewer .hljs-regexp { color: #a5d6ff; }
+.dark .markdown-viewer .hljs-built_in,
+.dark .markdown-viewer .hljs-symbol { color: #ffa657; }
+.dark .markdown-viewer .hljs-comment,
+.dark .markdown-viewer .hljs-code,
+.dark .markdown-viewer .hljs-formula { color: #8b949e; }
+.dark .markdown-viewer .hljs-name,
+.dark .markdown-viewer .hljs-quote,
+.dark .markdown-viewer .hljs-selector-tag,
+.dark .markdown-viewer .hljs-selector-pseudo { color: #7ee787; }
+.markdown-viewer .katex { color: inherit; }
+.markdown-viewer .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 0.2rem 0; }
+.markdown-viewer__diagram { background: hsl(var(--code-background)); border-radius: 0.5rem; margin: 0.75rem 0 1rem; max-width: 100%; overflow-x: auto; padding: 0.75rem; }
+.markdown-viewer__diagram svg { display: block; height: auto; margin: 0 auto; max-width: 100%; }
+.markdown-viewer__diagram svg text,
+.markdown-viewer__diagram svg .label,
+.markdown-viewer__diagram svg foreignObject { color: hsl(var(--foreground)); }
+.markdown-viewer__diagram-loading { color: hsl(var(--muted-foreground)); font-size: 0.75rem; }
+.markdown-viewer__diagram-error > p { color: #b45309; font-size: 0.75rem; margin-bottom: 0.4rem; }
+.markdown-viewer .markdown-callout {
+  border-left: 3px solid #2563eb;
+  border-radius: 0.25rem;
+  background: rgba(37, 99, 235, 0.08);
+  color: inherit;
+  margin: 0.85rem 0;
+  padding: 0.65rem 0.9rem;
+}
+.markdown-viewer .markdown-callout--warning,
+.markdown-viewer .markdown-callout--caution { border-color: #d97706; background: rgba(217, 119, 6, 0.1); }
+.markdown-viewer .markdown-callout--important { border-color: #7c3aed; background: rgba(124, 58, 237, 0.1); }
+.markdown-viewer .markdown-callout--tip { border-color: #059669; background: rgba(5, 150, 105, 0.1); }
+.markdown-viewer .markdown-callout__title { display: block; margin-bottom: 0.35rem; }
+.markdown-viewer .markdown-callout > :last-child { margin-bottom: 0; }
+.markdown-viewer details { border: 1px solid hsl(var(--border)); border-radius: 0.5rem; margin: 0.75rem 0; padding: 0.65rem 0.85rem; }
+.markdown-viewer summary { cursor: pointer; font-weight: 600; }
+.markdown-viewer--compact { line-height: 1.5; }
+.markdown-viewer--compact p { margin-bottom: 0.45rem; }
+.markdown-viewer--compact h1,
+.markdown-viewer--compact h2,
+.markdown-viewer--compact h3,
+.markdown-viewer--compact h4,
+.markdown-viewer--compact h5,
+.markdown-viewer--compact h6 { font-size: 1em; margin: 0.45rem 0 0.25rem; }
+.markdown-viewer--user { color: #fff; }
+.markdown-viewer--user a { color: #dbeafe; }
+.markdown-viewer--user blockquote { border-color: rgba(255,255,255,0.55); color: #dbeafe; }
+.markdown-viewer--user :not(pre) > code { background: rgba(255,255,255,0.2); }
+.markdown-viewer--user pre { background: rgba(15,23,42,0.55); border-color: rgba(255,255,255,0.15); color: #fff; }
+
+/* Revision notes follow the app theme tokens; avoid OS-based dark utilities in
+   this surface so its colors always match ThemeContext. */
+.revision-notes-backdrop { background: rgba(2, 6, 23, 0.62); }
+.revision-notes-modal {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--card-foreground));
+  color-scheme: light;
+}
+.dark .revision-notes-modal { color-scheme: dark; }
+.revision-notes-modal h3 { color: hsl(var(--foreground)); }
+.notes-theme-toggle { background: hsl(var(--background)); border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+.notes-theme-toggle:hover { background: hsl(var(--accent)); }
+.revision-notes-header { background: hsl(var(--background)); border-color: hsl(var(--border)); }
+.revision-notes-toolbar { background: hsl(var(--muted)); border-color: hsl(var(--border)); }
+.revision-notes-toolbar-divider { background: hsl(var(--border)); }
+.revision-notes-toolbar .revision-notes-format-button { color: hsl(var(--muted-foreground)); }
+.revision-notes-toolbar .revision-notes-format-button:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.revision-notes-toolbar .revision-notes-format-button.is-active { background: hsl(var(--card)); color: hsl(var(--primary)); box-shadow: 0 1px 3px rgb(15 23 42 / 0.16); }
+.revision-notes-body {
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));
+}
+.revision-notes-body::-webkit-scrollbar { width: 10px; }
+.revision-notes-body::-webkit-scrollbar-track { background: hsl(var(--muted)); }
+.revision-notes-body::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground)); border: 2px solid hsl(var(--muted)); border-radius: 999px; }
+.revision-notes-muted { color: hsl(var(--muted-foreground)); }
+.revision-notes-eyebrow { color: hsl(var(--primary)); }
+.revision-notes-icon-button { color: hsl(var(--muted-foreground)); }
+.revision-notes-icon-button:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
+.revision-notes-delete-button:hover { color: hsl(var(--destructive)); }
+.revision-notes-modal .markdown-viewer { color: hsl(var(--card-foreground)); }
+.revision-notes-modal .markdown-viewer :is(p, li, h1, h2, h3, h4, h5, h6, th, td, blockquote, .markdown-callout, .katex, summary, details) { color: inherit; }
+.revision-notes-modal .markdown-viewer a { color: hsl(var(--primary)); }
+.revision-notes-modal .markdown-viewer th { background: hsl(var(--table-header-background)); }
+.revision-notes-modal .markdown-viewer :is(th, td, details) { border-color: hsl(var(--border)); }
+.revision-notes-modal .markdown-viewer pre { color: hsl(var(--card-foreground)); }
+.revision-notes-modal .markdown-viewer__diagram svg text,
+.revision-notes-modal .markdown-viewer__diagram svg .label,
+.revision-notes-modal .markdown-viewer__diagram svg foreignObject { color: hsl(var(--card-foreground)); fill: hsl(var(--card-foreground)); }
+.revision-notes-modal .markdown-viewer__diagram { background: hsl(var(--code-background)); }
+.revision-notes-modal .markdown-viewer :not(pre) > code { color: hsl(var(--card-foreground)); }
+.revision-notes-modal .markdown-viewer .markdown-callout { color: hsl(var(--card-foreground)); }
+.revision-notes-body .ProseMirror a { color: hsl(var(--primary)); text-decoration: underline; }
+.revision-notes-body .ProseMirror { color: hsl(var(--card-foreground)); }
+.revision-notes-body .ProseMirror :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em) { color: inherit; }
+.revision-notes-body .ProseMirror pre { background: hsl(var(--code-background)); border-color: hsl(var(--border)); color: hsl(var(--card-foreground)); overflow-x: auto; }
+.revision-notes-body .ProseMirror code { color: inherit; }
+
+/* Dark Markdown tables use the same navy palette across chat, notes, and HTML tables. */
+.dark .markdown-viewer table,
+.dark .revision-notes-modal .markdown-viewer table { border: 1px solid #334155; }
+.dark .markdown-viewer th,
+.dark .revision-notes-modal .markdown-viewer th {
+  background: #253449;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+.dark .markdown-viewer td,
+.dark .revision-notes-modal .markdown-viewer td {
+  background: #151f30;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.dark .markdown-viewer tbody tr:nth-child(even) td,
+.dark .revision-notes-modal .markdown-viewer tbody tr:nth-child(even) td { background: #192538; }
+.dark .markdown-viewer td a,
+.dark .revision-notes-modal .markdown-viewer td a { color: #93c5fd; }
+.dark .markdown-viewer table :not(pre) > code,
+.dark .revision-notes-modal .markdown-viewer table :not(pre) > code {
+  background: #202e44;
+  color: #c4d4fb;
+}
+.dark .markdown-viewer pre { background: #111b2b; }
+
+@media (max-width: 639px) {
+  .revision-notes-header { align-items: stretch; }
+  .revision-notes-header > div:first-child { padding-right: 0; }
+  .revision-notes-actions { align-self: stretch; justify-content: space-between; gap: 0.35rem; }
+  .revision-notes-actions > button { min-height: 44px; }
+  .revision-notes-body { padding: 1rem; }
+}
+@media (max-width: 360px) {
+  .revision-notes-actions { gap: 0.25rem; }
+  .revision-notes-ai-button { justify-content: center; width: 44px; padding-inline: 0; }
+  .revision-notes-ai-button > span { display: none; }
 }

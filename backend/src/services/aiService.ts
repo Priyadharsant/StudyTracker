@@ -385,7 +385,7 @@ export async function generateNotesWithGroq(params: {
   preset: '16-mark' | '8-mark' | '2-mark' | 'custom';
   specification?: string;
   sourceText?: string;
-}): Promise<{ htmlContent: string; summary: string }> {
+}): Promise<{ markdownContent: string; summary: string; complete: boolean }> {
   const { topicTitle, preset, specification, sourceText } = params;
 
   const groq = getGroqClient();
@@ -396,36 +396,26 @@ export async function generateNotesWithGroq(params: {
   const modelQueue = [primaryModel, ...fallbackModels.filter(m => m !== primaryModel)];
 
   const systemPrompt = `You are an elite academic professor, exam evaluator, and note synthesizer for college engineering and university exams.
-Your task is to take a topic title, exam format specifications, and optional raw unformatted text (which may contain messy ChatGPT conversations, web clippings, or student drafts), and generate PERFECT, high-scoring exam revision notes.
+Create accurate, exam-ready revision notes in Markdown. Return only the Markdown source, with no HTML document wrapper and no surrounding Markdown code fence.
 
-CRITICAL RULES:
-1. OUTPUT FORMAT: Return clean, semantic HTML suitable for direct insertion into a TipTap rich-text editor (use <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em>, <code>, <pre>). Do NOT wrap in <html>, <body>, or markdown codeblocks like \`\`\`html.
-2. RAW TEXT FORMATTING (CRITICAL): If raw source text is provided by the student, DO NOT hallucinate, invent new unrelated theories, or omit their study content. Strip conversational fluff ("Sure!", "Here is...", disclaimers) and FAITHFULLY format their actual raw information into structured, aesthetic HTML with clear headings, bullet points, and bolded terms.
-3. PRESET GUIDELINES:
-   - "16-mark": Must be comprehensive, deeply structured with clear exam-oriented subheadings:
-     * <h2>Introduction & Definition</h2> (crisp high-scoring formal definition)
-     * <h2>Core Architecture / Working Principle</h2> (detailed mechanism; describe diagram workflows clearly using structured steps or ASCII block flow)
-     * <h2>Key Subtopics & Technical Concepts</h2> (exhaustively explain every relevant subtopic)
-     * <h2>Algorithms / Mathematical Formulations / Code / Protocols</h2> (step-by-step mathematical derivation, formula definitions with parameter explanations, or clean code/protocol flow if applicable)
-     * <h2>Key Advantages & Disadvantages / Comparisons</h2> (tabular or bulleted comparative breakdown)
-     * <h2>University Exam Key Takeaways / Common Pitfalls</h2>
-   - "8-mark": Focused, structured, balanced. Crisp definitions, working mechanism, core bullet points, and key formulas/protocols.
-   - "2-mark": Crisp, high-yield answer. Exactly 1-2 sentence formal definition, key formula/rule, and 2-3 essential keywords or examples needed to score full 2 marks.
-   - "custom": Follow whatever specific guidelines the user supplied in their specification prompt.
-4. INCORPORATE SPECIFICATIONS: If the user provides additional specifications (e.g. "include specific subtopics X, Y, Z", "highlight formulas", "explain for Anna University"), strictly address every requested subtopic in clear designated sections.
-5. NO HALLUCINATION OF IRRELEVANT FILLER: Maintain high academic rigor and technical depth.`;
+Use GitHub Flavored Markdown: headings, paragraphs, bold and italic text, ordered and unordered lists, task lists where they help, and tables for comparisons. Use fenced code blocks with language labels, standard $...$ and $$...$$ math delimiters, and Mermaid fenced diagrams only when useful. Preserve links and footnotes supplied in source text. Keep tables and code fences complete.
+
+When source text is provided, faithfully preserve all substantive details and requested examples. Do not truncate the response or omit the source's ending or PASS MARKER. Remove conversational filler and restructure the material clearly.
+
+For 16-mark answers, cover introduction and definition, working principle or architecture, key subtopics, formulas or code, comparison, advantages and disadvantages, exam takeaways, and common pitfalls. For 8-mark answers, provide a balanced concise explanation, mechanism, key points, and relevant formulas. For 2-mark answers, give one or two crisp definition sentences and essential keywords. For custom requests, follow every supplied requirement. Avoid unrelated filler and unsupported claims.`;
 
   const userPrompt = `TOPIC: "${topicTitle}"
 PRESET: ${preset}
 ${specification ? `USER CUSTOM SPECIFICATION: "${specification}"` : ''}
-${sourceText && sourceText.trim() ? `RAW SOURCE TEXT / NOTES (Clean the noise and restructure):
+${sourceText && sourceText.trim() ? `RAW SOURCE TEXT / NOTES (preserve its complete substance and ending):
 """
 ${sourceText.trim().slice(0, 30000)}
-"""` : 'No raw text provided. Generate comprehensive, authoritative revision notes from scratch based on the topic and specifications.'}
+"""` : 'No raw source text provided. Generate comprehensive, authoritative revision notes from scratch based on the topic and specifications.'}
 
-Now generate the complete, pristine exam revision notes in semantic HTML.`;
+Return the complete revision note as Markdown source.`;
 
-  let htmlContent = '';
+  let markdownContent = '';
+  let complete = true;
   for (let idx = 0; idx < modelQueue.length; idx++) {
     const currentModel = modelQueue[idx];
     try {
@@ -436,14 +426,14 @@ Now generate the complete, pristine exam revision notes in semantic HTML.`;
           { role: 'user', content: userPrompt }
         ],
         temperature: 0.2,
-        max_tokens: 4096
+        max_tokens: 8192
       });
       const raw = response.choices[0]?.message?.content || '';
       if (raw.trim()) {
-        htmlContent = raw.trim()
-          .replace(/^```html\s*/i, '')
-          .replace(/^```\s*/i, '')
-          .replace(/\s*```$/i, '');
+        const trimmed = raw.trim();
+        const wrapper = trimmed.match(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i);
+        markdownContent = wrapper ? wrapper[1] : trimmed;
+        complete = response.choices[0]?.finish_reason !== 'length';
         break;
       }
     } catch (err: any) {
@@ -451,12 +441,13 @@ Now generate the complete, pristine exam revision notes in semantic HTML.`;
     }
   }
 
-  if (!htmlContent.trim()) {
+  if (!markdownContent.trim()) {
     throw new Error('Failed to generate revision notes. Please try again.');
   }
 
   return {
-    htmlContent,
+    markdownContent,
+    complete,
     summary: `Generated ${preset} exam notes for "${topicTitle}".`
   };
 }

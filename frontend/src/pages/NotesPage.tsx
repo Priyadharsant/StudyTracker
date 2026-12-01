@@ -6,6 +6,7 @@ import { Note } from '../types';
 import { RevisionNotesModal } from '../components/notes/RevisionNotesModal';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { MarkdownViewer } from '../components/common/MarkdownViewer';
 
 export const NotesPage: React.FC = () => {
   const { toast } = useToast();
@@ -106,8 +107,6 @@ export const NotesPage: React.FC = () => {
           {filteredNotes.map((note) => {
             const topic = typeof note.topicId === 'object' ? note.topicId : null;
             const sub = typeof note.subjectId === 'object' ? note.subjectId : null;
-            const plainText = note.content.replace(/<[^>]*>?/gm, '').trim();
-
             return (
               <div
                 key={note._id}
@@ -134,9 +133,9 @@ export const NotesPage: React.FC = () => {
                     {topic?.title || 'Untitled Topic'}
                   </h3>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-4 mt-2 font-mono bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                    {plainText || 'No text written...'}
-                  </p>
+                  <div className="mt-2 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-800/40 max-h-32 overflow-hidden">
+                    <MarkdownViewer content={note.content} compact className="text-xs text-slate-600 dark:text-slate-400" />
+                  </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">

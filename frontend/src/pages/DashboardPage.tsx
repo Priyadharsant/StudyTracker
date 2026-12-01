@@ -23,6 +23,26 @@ import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { CustomSelect } from '../components/common/CustomSelect';
 
+const getNoteExcerpt = (markdown: string): string => {
+  const plainText = markdown
+    .replace(/^\uFEFF?---\s*\r?\n[\s\S]*?\r?\n---\s*(?:\r?\n|$)/, '')
+    .replace(/```[\s\S]*?```/g, ' Code snippet ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*(?:[-*+] |\d+[.)] )/gm, '')
+    .replace(/[*_~`>|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (plainText.length <= 180) return plainText;
+  const excerpt = plainText.slice(0, 180);
+  const lastSpace = excerpt.lastIndexOf(' ');
+  return `${excerpt.slice(0, lastSpace > 120 ? lastSpace : 180).trimEnd()}…`;
+};
+
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -429,9 +449,6 @@ export const DashboardPage: React.FC = () => {
               {recentNotes.map((n) => {
                 const sub = typeof n.subjectId === 'object' ? n.subjectId : null;
                 const topic = typeof n.topicId === 'object' ? n.topicId : null;
-                // Strip HTML tags for clean preview
-                const cleanContent = n.content.replace(/<[^>]*>?/gm, '').trim();
-
                 return (
                   <div
                     key={n._id}
@@ -445,8 +462,8 @@ export const DashboardPage: React.FC = () => {
                         {new Date(n.updatedAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-1 font-mono">
-                      {cleanContent || 'Empty note content'}
+                    <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 mt-1 line-clamp-3 break-words">
+                      {getNoteExcerpt(n.content)}
                     </p>
                   </div>
                 );
