@@ -71,7 +71,8 @@ export const updateMaterialSchema = z.object({
 
 export const updateNoteSchema = z.object({
   content: z.string().default(''),
-  contentFormat: z.enum(['markdown', 'html']).default('html')
+  contentFormat: z.enum(['markdown', 'html']).default('html'),
+  origin: z.enum(['ai', 'manual']).optional()
 });
 
 export const reorderSchema = z.object({

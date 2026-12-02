@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   X,
@@ -20,6 +20,8 @@ interface AiNoteGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
   topicTitle: string;
+  mode?: 'generate' | 'edit';
+  initialMarkdown?: string;
   onInsertNote: (markdownContent: string, mode: 'replace' | 'append') => void;
 }
 
@@ -29,6 +31,8 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
   isOpen,
   onClose,
   topicTitle,
+  mode = 'generate',
+  initialMarkdown = '',
   onInsertNote
 }) => {
   const { toast } = useToast();
@@ -40,6 +44,17 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
   const [summary, setSummary] = useState<string | null>(null);
   const [sourceHadPassMarker, setSourceHadPassMarker] = useState(false);
   const [responseComplete, setResponseComplete] = useState(true);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPreset(mode === 'edit' ? 'custom' : '16-mark');
+    setSpecification('');
+    setSourceText(mode === 'edit' ? initialMarkdown : '');
+    setGeneratedMarkdown(null);
+    setSummary(null);
+    setResponseComplete(true);
+    setSourceHadPassMarker(false);
+  }, [isOpen, mode, initialMarkdown]);
 
   if (!isOpen) return null;
 
@@ -91,6 +106,7 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
       const res = await api.post('/ai/generate-notes', {
         topicTitle,
         preset,
+        mode,
         specification: specification.trim() || undefined,
         sourceText: sourceText.trim() || undefined
       });
@@ -110,10 +126,11 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
     }
   };
 
-  const handleApply = (mode: 'replace' | 'append') => {
+  const handleApply = (applyMode: 'replace' | 'append') => {
     if (!generatedMarkdown) return;
-    onInsertNote(generatedMarkdown, mode);
-    toast(mode === 'replace' ? 'Note updated with AI notes' : 'AI notes appended', 'success');
+    const resultMode = mode === 'edit' ? 'replace' : applyMode;
+    onInsertNote(generatedMarkdown, resultMode);
+    toast(mode === 'edit' || resultMode === 'replace' ? 'Note updated with AI notes' : 'AI notes appended', 'success');
     onClose();
   };
 
@@ -134,7 +151,7 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
             </div>
             <div>
               <h3 className="font-semibold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                <span>AI Note Generator & Noise Cleaner</span>
+                <span>{mode === 'edit' ? 'Edit Notes with AI' : 'AI Note Generator & Noise Cleaner'}</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-md">
                 Topic: <strong className="text-slate-700 dark:text-slate-200">{topicTitle}</strong>
@@ -156,7 +173,7 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
           {/* Step 1: Preset Selection */}
-          <div>
+          {mode !== 'edit' && <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2.5 flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-blue-500" />
               <span>Step 1: Choose Exam Format Preset</span>
@@ -189,24 +206,34 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
                 );
               })}
             </div>
-          </div>
+          </div>}
 
           {/* Step 2: Custom Specifications & Subtopics */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex flex-wrap items-center justify-between gap-1">
               <span className="flex items-center gap-1.5">
                 <HelpCircle className="w-3.5 h-3.5 text-purple-500" />
-                <span>Step 2: Specific Subtopics or Instructions (Optional)</span>
+                <span>{mode === 'edit' ? 'What would you like to change?' : 'Step 2: Specific Subtopics or Instructions (Optional)'}</span>
               </span>
-              <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 lowercase">e.g. mention sliding window types, go-back-n</span>
+              {mode !== 'edit' && <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 lowercase">e.g. mention sliding window types, go-back-n</span>}
             </label>
-            <input
-              type="text"
-              value={specification}
-              onChange={(e) => setSpecification(e.target.value)}
-              placeholder="e.g. Include specific subtopics: Frame format, Bit stuffing, Flow control & 16-mark university questions"
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
-            />
+            {mode === 'edit' ? (
+              <textarea
+                rows={3}
+                value={specification}
+                onChange={(e) => setSpecification(e.target.value)}
+                placeholder="Describe how you want the existing note changed..."
+                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+              />
+            ) : (
+              <input
+                type="text"
+                value={specification}
+                onChange={(e) => setSpecification(e.target.value)}
+                placeholder="e.g. Include specific subtopics: Frame format, Bit stuffing, Flow control & 16-mark university questions"
+                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+              />
+            )}
           </div>
 
           {/* Step 3: Raw Notes Text / Noise Cleaner */}
@@ -214,14 +241,15 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex flex-wrap items-center justify-between gap-1">
               <span className="flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Step 3: Paste Raw Notes (Noise Filter)</span>
+                <span>{mode === 'edit' ? 'Current note sent to AI' : 'Step 3: Paste Raw Notes (Noise Filter)'}</span>
               </span>
-              <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 lowercase">optional - leave empty to generate from scratch</span>
+              {mode !== 'edit' && <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 lowercase">optional - leave empty to generate from scratch</span>}
             </label>
             <textarea
               rows={4}
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
+              readOnly={mode === 'edit'}
               placeholder="Paste raw lecture notes, draft text, or web clippings here... Conversational fluff will be removed, key technical points extracted, and organized cleanly into the selected format."
               className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 font-mono"
             />
@@ -232,18 +260,18 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={loading}
+              disabled={loading || (mode === 'edit' && !specification.trim())}
               className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-medium text-sm flex items-center justify-center gap-2 shadow-md transition disabled:opacity-50"
             >
               {loading ? (
                 <>
                   <RotateCw className="w-4 h-4 animate-spin" />
-                  <span>Synthesizing Exam Notes...</span>
+                  <span>{mode === 'edit' ? 'Applying your requested changes...' : 'Synthesizing Exam Notes...'}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>Generate Clean {preset.toUpperCase()} Notes</span>
+                  <span>{mode === 'edit' ? 'Preview AI Changes' : `Generate Clean ${preset.toUpperCase()} Notes`}</span>
                 </>
               )}
             </button>
@@ -256,33 +284,33 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
                 <div className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">
-                    Preview Generated Revision Notes
+                    {mode === 'edit' ? 'Preview AI Revision' : 'Preview Generated Revision Notes'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
+                  {mode !== 'edit' && <button
                     type="button"
                     onClick={handleCopy}
                     className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy Markdown</span>
-                  </button>
-                  <button
+                  </button>}
+                  {mode !== 'edit' && <button
                     type="button"
                     onClick={() => handleApply('append')}
                     disabled={!responseComplete}
                     className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-slate-700 hover:bg-slate-800 text-white rounded-lg transition disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span>Append</span>
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     onClick={() => handleApply('replace')}
                     disabled={!responseComplete}
                     className="flex items-center gap-1 px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <span>Replace Entire Note</span>
+                    <span>{mode === 'edit' ? 'Apply Changes' : 'Replace Entire Note'}</span>
                   </button>
                 </div>
               </div>

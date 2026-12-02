@@ -20,17 +20,7 @@ export const getNotesByTopic = async (req: AuthenticatedRequest, res: Response):
     return;
   }
 
-  let note = await Note.findOne({ topicId, ownerId: userId });
-  if (!note) {
-    note = await Note.create({
-      ownerId: new Types.ObjectId(userId),
-      subjectId: topic.subjectId,
-      unitId: topic.unitId,
-      topicId: topic._id,
-      content: '',
-      contentFormat: 'html'
-    });
-  }
+  const note = await Note.findOne({ topicId, ownerId: userId }).populate('topicId', 'title');
 
   res.status(200).json({ success: true, note });
 };
@@ -56,16 +46,22 @@ export const createOrUpdateNote = async (req: AuthenticatedRequest, res: Respons
     return;
   }
 
+  const setFields: Record<string, unknown> = {
+    content: parseResult.data.content,
+    contentFormat: parseResult.data.contentFormat,
+    subjectId: topic.subjectId,
+    unitId: topic.unitId
+  };
+  if (parseResult.data.origin) setFields.origin = parseResult.data.origin;
+
+  const update: Record<string, unknown> = { $set: setFields };
+  // Older clients may omit origin. Preserve an existing value and default new
+  // records to AI when a client omits the origin.
+  if (!parseResult.data.origin) update.$setOnInsert = { origin: 'ai' };
+
   const note = await Note.findOneAndUpdate(
     { topicId, ownerId: userId },
-    {
-      $set: {
-        content: parseResult.data.content,
-        contentFormat: parseResult.data.contentFormat,
-        subjectId: topic.subjectId,
-        unitId: topic.unitId
-      }
-    },
+    update,
     { new: true, upsert: true }
   );
 
@@ -87,9 +83,15 @@ export const updateNoteById = async (req: AuthenticatedRequest, res: Response): 
     return;
   }
 
+  const setFields: Record<string, unknown> = {
+    content: parseResult.data.content,
+    contentFormat: parseResult.data.contentFormat
+  };
+  if (parseResult.data.origin) setFields.origin = parseResult.data.origin;
+
   const note = await Note.findOneAndUpdate(
     { _id: id, ownerId: userId },
-    { $set: { content: parseResult.data.content, contentFormat: parseResult.data.contentFormat } },
+    { $set: setFields },
     { new: true }
   );
 

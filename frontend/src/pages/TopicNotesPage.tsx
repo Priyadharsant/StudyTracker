@@ -18,7 +18,8 @@ import {
   Trash2,
   Sparkles,
   BookOpen,
-  ImageIcon
+  ImageIcon,
+  Edit3
 } from 'lucide-react';
 import api from '../services/api';
 import { useToast } from '../contexts/ToastContext';
@@ -35,13 +36,23 @@ export const TopicNotesPage: React.FC = () => {
   const [topic, setTopic] = useState<any>(null);
   const [noteId, setNoteId] = useState<string | null>(null);
   const [markdownContent, setMarkdownContent] = useState<string | null>(null);
+  const [noteOrigin, setNoteOrigin] = useState<'ai' | 'manual'>('ai');
+  const [editingManual, setEditingManual] = useState(false);
+  const [confirmAiEditOpen, setConfirmAiEditOpen] = useState(false);
+  const [aiEditMode, setAiEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [imagePromptOpen, setImagePromptOpen] = useState(false);
   const [aiGeneratorOpen, setAiGeneratorOpen] = useState(false);
-  const autoSaveTimerRef = useRef<any>(null);
+  const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
+  const [hasNoteContent, setHasNoteContent] = useState(false);
+  const saveSequenceRef = useRef(0);
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const createChoiceMadeRef = useRef(false);
+  const loadedTopicIdRef = useRef<string | null>(null);
+  const pendingEditorContentRef = useRef<string | null>(null);
 
   const editor = useEditor({
     extensions: [
@@ -55,33 +66,51 @@ export const TopicNotesPage: React.FC = () => {
         inline: true
       })
     ],
-    content: '',
-    onUpdate: ({ editor }) => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
-      autoSaveTimerRef.current = setTimeout(() => {
-        saveNote(editor.getHTML(), true);
-      }, 1500);
-    }
+    content: ''
   });
 
   useEffect(() => {
     if (!topicId) return;
+    if (loadedTopicIdRef.current !== topicId) {
+      loadedTopicIdRef.current = topicId;
+      createChoiceMadeRef.current = false;
+      setLoading(true);
+      setNoteId(null);
+      setTopic(null);
+      setMarkdownContent(null);
+      setNoteOrigin('manual');
+      setEditingManual(false);
+      setHasNoteContent(false);
+      setLastSaved(null);
+      pendingEditorContentRef.current = null;
+      if (editor?.isInitialized) editor.commands.setContent('', { emitUpdate: false });
+    }
 
     const fetchTopicAndNote = async () => {
       try {
         // Fetch note
         const res = await api.get(`/topics/${topicId}/notes`);
-        if (res.data.success && res.data.note) {
+        if (res.data.success && res.data.note && !createChoiceMadeRef.current) {
           setNoteId(res.data.note._id);
+          // Existing notes without an origin are treated as AI-generated, as agreed.
+          const origin: 'ai' | 'manual' = res.data.note.origin === 'manual' ? 'manual' : 'ai';
+          setNoteOrigin(origin);
           const content = res.data.note.content || '';
-          if (res.data.note.contentFormat === 'markdown') {
+          setHasNoteContent(Boolean(content.trim()));
+          if (origin === 'ai') {
             setMarkdownContent(content);
-            editor?.commands.setContent('', { emitUpdate: false });
+            setEditingManual(false);
+            editor?.setEditable(false);
+            if (editor?.isInitialized) editor.commands.setContent('', { emitUpdate: false });
           } else {
             setMarkdownContent(null);
-            if (editor && editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false });
+            setEditingManual(false);
+            if (editor?.isInitialized) {
+              editor.setEditable(false);
+              if (editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false });
+            } else {
+              pendingEditorContentRef.current = content;
+            }
           }
           if (res.data.note.updatedAt) {
             setLastSaved(new Date(res.data.note.updatedAt).toLocaleTimeString());
@@ -89,6 +118,14 @@ export const TopicNotesPage: React.FC = () => {
           if (res.data.note.topicId) {
             setTopic(res.data.note.topicId);
           }
+        } else if (res.data.success && !createChoiceMadeRef.current) {
+          setNoteId(null);
+          setMarkdownContent(null);
+          setNoteOrigin('manual');
+          setEditingManual(false);
+          setHasNoteContent(false);
+          setLastSaved(null);
+          if (editor?.isInitialized) editor.commands.setContent('', { emitUpdate: false });
         }
       } catch (err: any) {
         console.error('Failed to load topic note:', err);
@@ -99,43 +136,106 @@ export const TopicNotesPage: React.FC = () => {
 
     fetchTopicAndNote();
 
-    return () => {
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    };
   }, [topicId, editor]);
 
-  const saveNote = async (contentToSave?: string, isAuto = false, contentFormat: 'markdown' | 'html' = 'html') => {
+  useEffect(() => {
+    if (!editor?.isInitialized) return;
+    if (pendingEditorContentRef.current !== null) {
+      editor.commands.setContent(pendingEditorContentRef.current, { emitUpdate: false });
+      pendingEditorContentRef.current = null;
+    }
+    editor.setEditable(editingManual);
+  }, [editor, editingManual]);
+
+  const saveNote = async (
+    contentToSave?: string,
+    contentFormat: 'markdown' | 'html' = 'html',
+    origin: 'ai' | 'manual' = noteOrigin
+  ) => {
     if (!topicId || (!editor && contentFormat === 'html')) return;
     const content = contentToSave !== undefined
       ? contentToSave
       : contentFormat === 'markdown' ? (markdownContent || '') : editor?.getHTML() || '';
 
+    const saveSequence = ++saveSequenceRef.current;
     setSaving(true);
-    try {
-      const res = await api.post(`/topics/${topicId}/notes`, { content, contentFormat });
-      if (res.data.success) {
+    const saveOperation = saveQueueRef.current.then(async () => {
+      if (saveSequence !== saveSequenceRef.current) return false;
+      try {
+        const res = await api.post(`/topics/${topicId}/notes`, { content, contentFormat, origin });
+        if (!res.data.success || saveSequence !== saveSequenceRef.current) return false;
         setNoteId(res.data.note._id);
+        setNoteOrigin(res.data.note.origin === 'manual' ? 'manual' : 'ai');
+        setHasNoteContent(Boolean(res.data.note.content?.trim()));
         setLastSaved(new Date().toLocaleTimeString());
-        if (!isAuto) {
-          toast('Notes saved successfully', 'success');
+        if (contentFormat === 'html' && origin === 'manual') {
+          setEditingManual(false);
+          editor?.setEditable(false);
         }
+        toast('Notes saved successfully', 'success');
+        return true;
+      } catch {
+        if (saveSequence === saveSequenceRef.current) toast('Failed to save note', 'error');
+        return false;
+      } finally {
+        if (saveSequence === saveSequenceRef.current) setSaving(false);
       }
-    } catch {
-      if (!isAuto) toast('Failed to save note', 'error');
-    } finally {
-      setSaving(false);
+    });
+    saveQueueRef.current = saveOperation.catch(() => false);
+    return saveOperation;
+  };
+
+  const handleEditClick = () => {
+    if (noteOrigin === 'ai') {
+      setConfirmAiEditOpen(true);
+      return;
     }
+    // Manual notes are stored as TipTap HTML. Ensure the latest loaded content
+    // is present before switching the editor on.
+    if (editor && markdownContent !== null) {
+      editor.commands.setContent(markdownContent, { emitUpdate: false });
+      setMarkdownContent(null);
+    }
+    if (editor) editor.setEditable(true);
+    setEditingManual(true);
+  };
+
+  const handleCreateChoice = (origin: 'ai' | 'manual') => {
+    createChoiceMadeRef.current = true;
+    setCreateChoiceOpen(false);
+    setNoteOrigin(origin);
+    if (origin === 'ai') {
+      setAiEditMode(false);
+      setAiGeneratorOpen(true);
+      return;
+    }
+    setMarkdownContent(null);
+    if (editor) {
+      editor.commands.setContent('', { emitUpdate: false });
+      editor.setEditable(true);
+    }
+    setEditingManual(true);
+  };
+
+  const handleConfirmAiEdit = () => {
+    setConfirmAiEditOpen(false);
+    setAiEditMode(true);
+    setAiGeneratorOpen(true);
   };
 
   const handleInsertAiNote = (markdownSource: string, mode: 'replace' | 'append') => {
-    if (!editor) return;
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     const content = mode === 'replace'
       ? markdownSource
-      : `${markdownContent ?? editor.getHTML()}\n\n---\n\n${markdownSource}`;
-    setMarkdownContent(content);
-    editor.commands.setContent('', { emitUpdate: false });
-    void saveNote(content, false, 'markdown');
+      : `${markdownContent ?? editor?.getHTML() ?? ''}\n\n---\n\n${markdownSource}`;
+    // Commit the format/origin transition only after Mongo confirms the AI
+    // content and origin were saved together.
+    void saveNote(content, 'markdown', 'ai').then((saved) => {
+      if (!saved) return;
+      setMarkdownContent(content);
+      setEditingManual(false);
+      editor?.setEditable(false);
+      editor?.commands.setContent('', { emitUpdate: false });
+    });
   };
 
   const handleDelete = async () => {
@@ -143,7 +243,12 @@ export const TopicNotesPage: React.FC = () => {
     try {
       await api.delete(`/notes/${noteId}`);
       if (editor) editor.commands.setContent('', { emitUpdate: false });
+      setNoteId(null);
       setMarkdownContent(null);
+      setNoteOrigin('manual');
+      setEditingManual(false);
+      setHasNoteContent(false);
+      createChoiceMadeRef.current = false;
       setLastSaved(null);
       toast('Note cleared', 'info');
       setDeleteConfirmOpen(false);
@@ -178,7 +283,7 @@ export const TopicNotesPage: React.FC = () => {
                 </span>
               )}
               {saving && (
-                <span className="text-[11px] text-amber-500 animate-pulse">Auto-saving...</span>
+                <span className="text-[11px] text-amber-500 animate-pulse">Saving...</span>
               )}
             </div>
             <h1 className="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white truncate">
@@ -187,25 +292,33 @@ export const TopicNotesPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+        {hasNoteContent && <>
           <button
             type="button"
-            onClick={() => setAiGeneratorOpen(true)}
+            onClick={handleEditClick}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+            title="Edit notes"
+          >
+            <Edit3 className="w-4 h-4" />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (noteOrigin === 'ai') {
+                handleEditClick();
+              } else {
+                setAiEditMode(false);
+                setAiGeneratorOpen(true);
+              }
+            }}
             className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs"
             title="Generate notes with AI"
           >
             <Sparkles className="w-4 h-4 text-amber-300" />
             <span>AI Notes</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => saveNote(markdownContent ?? editor?.getHTML() ?? '', false, markdownContent !== null ? 'markdown' : 'html')}
-            disabled={saving}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>Save</span>
           </button>
 
           {noteId && (
@@ -218,13 +331,23 @@ export const TopicNotesPage: React.FC = () => {
               <Trash2 className="w-4 h-4" />
             </button>
           )}
+        </>}
+        {editingManual && <button
+          type="button"
+          onClick={() => saveNote(editor?.getHTML() ?? '', 'html', 'manual')}
+          disabled={saving || loading || !editor}
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" />
+          <span>Save</span>
+        </button>}
         </div>
       </div>
 
       {/* Editor Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden flex flex-col min-h-[65vh]">
         {/* Formatting Toolbar */}
-        {editor && markdownContent === null && (
+        {editor && editingManual && (
           <div className="flex flex-wrap items-center gap-1 px-4 py-2 bg-slate-100/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 backdrop-blur-md">
             <button
               type="button"
@@ -317,7 +440,22 @@ export const TopicNotesPage: React.FC = () => {
             <div className="flex items-center justify-center h-48 text-slate-400">
               Loading note content...
             </div>
-          ) : markdownContent !== null ? (
+          ) : !hasNoteContent && !editingManual ? (
+            <div className="flex min-h-[55vh] flex-col items-center justify-center gap-3 text-center">
+              <BookOpen className="h-10 w-10 text-slate-300 dark:text-slate-600" />
+              <div>
+                <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">No notes yet</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Create revision notes for this topic.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateChoiceOpen(true)}
+                className="mt-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              >
+                Create
+              </button>
+            </div>
+          ) : markdownContent !== null && !editingManual ? (
             <MarkdownViewer content={markdownContent} />
           ) : (
             <EditorContent
@@ -339,10 +477,56 @@ export const TopicNotesPage: React.FC = () => {
         onCancel={() => setDeleteConfirmOpen(false)}
       />
 
+      {createChoiceOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Create notes</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Choose how you want to create notes for this topic.</p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setCreateChoiceOpen(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreateChoice('manual')}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Create manually
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreateChoice('ai')}
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Create with AI
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmAiEditOpen}
+        title="Edit AI-generated notes?"
+        message="The current note will be sent to AI with your requested changes. The saved note stays as it is until you preview and apply the revised version."
+        confirmLabel="Continue with AI"
+        onConfirm={handleConfirmAiEdit}
+        onCancel={() => setConfirmAiEditOpen(false)}
+      />
+
       <AiNoteGeneratorModal
         isOpen={aiGeneratorOpen}
-        onClose={() => setAiGeneratorOpen(false)}
+        onClose={() => {
+          setAiGeneratorOpen(false);
+          setAiEditMode(false);
+        }}
         topicTitle={topicTitle}
+        mode={aiEditMode ? 'edit' : 'generate'}
+        initialMarkdown={aiEditMode ? markdownContent ?? editor?.getHTML() ?? '' : ''}
         onInsertNote={handleInsertAiNote}
       />
     </div>

@@ -295,12 +295,23 @@ export const generateAINotes = async (req: AuthenticatedRequest, res: Response):
   }
 
   const { topicTitle, preset, specification, sourceText } = req.body;
+  const mode = req.body.mode === 'edit' ? 'edit' : 'generate';
 
   if (!topicTitle || typeof topicTitle !== 'string' || !topicTitle.trim()) {
     res.status(400).json({
       success: false,
       message: 'Topic title is required.'
     });
+    return;
+  }
+
+  if (mode === 'edit' && (typeof specification !== 'string' || !specification.trim() || typeof sourceText !== 'string' || !sourceText.trim())) {
+    res.status(400).json({ success: false, message: 'Provide the existing note and the changes you want made.' });
+    return;
+  }
+
+  if (typeof sourceText === 'string' && sourceText.length > 30000) {
+    res.status(400).json({ success: false, message: 'The note is too long to edit in one request.' });
     return;
   }
 
@@ -311,6 +322,7 @@ export const generateAINotes = async (req: AuthenticatedRequest, res: Response):
     const result = await generateNotesWithGroq({
       topicTitle: topicTitle.trim(),
       preset: selectedPreset,
+      mode,
       specification: typeof specification === 'string' ? specification.trim() : undefined,
       sourceText: typeof sourceText === 'string' ? sourceText.trim() : undefined
     });

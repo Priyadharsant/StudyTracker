@@ -84,6 +84,7 @@ export interface Note {
   topicId: string | { _id: string; title: string; completed?: boolean };
   content: string;
   contentFormat?: 'markdown' | 'html';
+  origin?: 'ai' | 'manual';
   createdAt: string;
   updatedAt: string;
 }

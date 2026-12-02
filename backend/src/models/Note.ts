@@ -7,6 +7,7 @@ export interface INote extends Document {
   topicId: Types.ObjectId;
   content: string; // Markdown source or rich-text HTML
   contentFormat: 'markdown' | 'html';
+  origin?: 'ai' | 'manual';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,7 +19,9 @@ const NoteSchema = new Schema<INote>(
     unitId: { type: Schema.Types.ObjectId, ref: 'Unit', required: true, index: true },
     topicId: { type: Schema.Types.ObjectId, ref: 'Topic', required: true, index: true },
     content: { type: String, default: '' },
-    contentFormat: { type: String, enum: ['markdown', 'html'], default: 'html' }
+    contentFormat: { type: String, enum: ['markdown', 'html'], default: 'html' },
+    // Optional so legacy notes without an origin can be routed as AI-generated.
+    origin: { type: String, enum: ['ai', 'manual'] }
   },
   { timestamps: true }
 );

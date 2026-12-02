@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
@@ -43,14 +43,16 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
 }) => {
   const { toast } = useToast();
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [noteOrigin, setNoteOrigin] = useState<'ai' | 'manual'>('ai');
   const [markdownContent, setMarkdownContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [aiGeneratorOpen, setAiGeneratorOpen] = useState(false);
+  const [aiEditMode, setAiEditMode] = useState(false);
+  const [confirmAiEditOpen, setConfirmAiEditOpen] = useState(false);
   const [imagePromptOpen, setImagePromptOpen] = useState(false);
-  const autoSaveTimerRef = useRef<any>(null);
 
   const editor = useEditor({
     extensions: [
@@ -64,16 +66,7 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
         inline: true
       })
     ],
-    content: '',
-    onUpdate: ({ editor }) => {
-      // Trigger debounce auto-save after 1.5 seconds of inactivity
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
-      autoSaveTimerRef.current = setTimeout(() => {
-        saveNote(editor.getHTML(), true);
-      }, 1500);
-    }
+    content: ''
   });
 
   useEffect(() => {
@@ -85,8 +78,10 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
         const res = await api.get(`/topics/${topicId}/notes`);
         if (res.data.success && res.data.note) {
           setNoteId(res.data.note._id);
+          const origin: 'ai' | 'manual' = res.data.note.origin === 'manual' ? 'manual' : 'ai';
+          setNoteOrigin(origin);
           const content = res.data.note.content || '';
-          if (res.data.note.contentFormat === 'markdown') {
+          if (origin === 'ai') {
             setMarkdownContent(content);
             editor?.commands.setContent('', { emitUpdate: false });
           } else {
@@ -96,6 +91,12 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
           if (res.data.note.updatedAt) {
             setLastSaved(new Date(res.data.note.updatedAt).toLocaleTimeString());
           }
+        } else if (res.data.success) {
+          setNoteId(null);
+          setNoteOrigin('manual');
+          setMarkdownContent(null);
+          editor?.commands.setContent('', { emitUpdate: false });
+          setLastSaved(null);
         }
       } catch (err: any) {
         toast('Failed to load notes', 'error');
@@ -106,12 +107,9 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
 
     fetchNote();
 
-    return () => {
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-    };
   }, [isOpen, topicId, editor]);
 
-  const saveNote = async (contentToSave?: string, isAuto = false, contentFormat: 'markdown' | 'html' = 'html') => {
+  const saveNote = async (contentToSave?: string, contentFormat: 'markdown' | 'html' = 'html', origin: 'ai' | 'manual' = noteOrigin) => {
     if (!topicId || (!editor && contentFormat === 'html')) return;
     const content = contentToSave !== undefined
       ? contentToSave
@@ -119,31 +117,49 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
 
     setSaving(true);
     try {
-      const res = await api.post(`/topics/${topicId}/notes`, { content, contentFormat });
+      const res = await api.post(`/topics/${topicId}/notes`, { content, contentFormat, origin });
       if (res.data.success) {
         setNoteId(res.data.note._id);
+        setNoteOrigin(origin);
         setLastSaved(new Date().toLocaleTimeString());
-        if (!isAuto) {
-          toast('Notes saved successfully', 'success');
-        }
+        toast('Notes saved successfully', 'success');
         if (onSaved) onSaved();
+        return true;
       }
+      return false;
     } catch {
-      if (!isAuto) toast('Failed to save note', 'error');
+      toast('Failed to save note', 'error');
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
-  const handleInsertAiNote = (markdownSource: string, mode: 'replace' | 'append') => {
+  const handleInsertAiNote = async (markdownSource: string, mode: 'replace' | 'append') => {
     if (!editor) return;
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     const content = mode === 'replace'
       ? markdownSource
       : `${markdownContent ?? editor.getHTML()}\n\n---\n\n${markdownSource}`;
-    setMarkdownContent(content);
-    editor.commands.setContent('', { emitUpdate: false });
-    void saveNote(content, false, 'markdown');
+    const saved = await saveNote(content, 'markdown', 'ai');
+    if (saved) {
+      setMarkdownContent(content);
+      editor.commands.setContent('', { emitUpdate: false });
+    }
+  };
+
+  const openAiNotes = () => {
+    if (noteOrigin === 'ai') {
+      setConfirmAiEditOpen(true);
+      return;
+    }
+    setAiEditMode(false);
+    setAiGeneratorOpen(true);
+  };
+
+  const confirmAiEdit = () => {
+    setConfirmAiEditOpen(false);
+    setAiEditMode(true);
+    setAiGeneratorOpen(true);
   };
 
   const handleDelete = async () => {
@@ -179,9 +195,7 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
                     <Check className="w-3 h-3 text-emerald-500" /> Saved {lastSaved}
                   </span>
                 )}
-                {saving && (
-                  <span className="text-[11px] text-amber-500 animate-pulse">Auto-saving...</span>
-                )}
+                {saving && <span className="text-[11px] text-amber-500 animate-pulse">Saving...</span>}
               </div>
               <h3 className="font-semibold text-base sm:text-lg truncate">
                 {topicTitle}
@@ -191,7 +205,8 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
             <div className="revision-notes-actions flex items-center gap-1.5 sm:gap-2 self-end sm:self-auto shrink-0">
               <button
                 type="button"
-                onClick={() => setAiGeneratorOpen(true)}
+                onClick={openAiNotes}
+                disabled={loading}
                 aria-label="AI Notes"
                 className="revision-notes-ai-button flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-lg text-xs sm:text-sm font-medium transition shadow-xs"
                 title="Generate or polish notes with AI"
@@ -201,8 +216,8 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => saveNote(markdownContent ?? editor?.getHTML() ?? '', false, markdownContent !== null ? 'markdown' : 'html')}
-                disabled={saving}
+                onClick={() => saveNote(markdownContent ?? editor?.getHTML() ?? '', markdownContent !== null ? 'markdown' : 'html', noteOrigin)}
+                disabled={saving || loading}
                 className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-medium transition shadow-xs disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -324,6 +339,15 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
       </div>
 
       <ConfirmDialog
+        isOpen={confirmAiEditOpen}
+        title="Edit AI-generated notes?"
+        message="The current note will be sent to AI with your requested changes. It will stay unchanged until you apply the preview."
+        confirmLabel="Continue with AI"
+        onConfirm={confirmAiEdit}
+        onCancel={() => setConfirmAiEditOpen(false)}
+      />
+
+      <ConfirmDialog
         isOpen={deleteConfirmOpen}
         title="Clear Revision Note?"
         message="Are you sure you want to delete all notes for this topic? This cannot be undone."
@@ -335,8 +359,13 @@ export const RevisionNotesModal: React.FC<RevisionNotesModalProps> = ({
 
       <AiNoteGeneratorModal
         isOpen={aiGeneratorOpen}
-        onClose={() => setAiGeneratorOpen(false)}
+        onClose={() => {
+          setAiGeneratorOpen(false);
+          setAiEditMode(false);
+        }}
         topicTitle={topicTitle}
+        mode={aiEditMode ? 'edit' : 'generate'}
+        initialMarkdown={aiEditMode ? markdownContent ?? editor?.getHTML() ?? '' : ''}
         onInsertNote={handleInsertAiNote}
       />
     </>
