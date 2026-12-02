@@ -159,7 +159,7 @@ export const SubjectsPage: React.FC = () => {
         </div>
       </div>
 
-      {loading ? (
+      {loading && subjects.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-56 bg-slate-200 dark:bg-slate-800 rounded-2xl" />

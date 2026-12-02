@@ -72,6 +72,7 @@ export const DashboardPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'updated' | 'name' | 'progress'>('updated');
 
   const fetchDashboardData = async () => {
+    // Keep the current dashboard visible during background refreshes.
     try {
       const res = await api.get('/dashboard');
       if (res.data.success) {
@@ -179,7 +180,7 @@ export const DashboardPage: React.FC = () => {
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
 
-  if (loading) {
+  if (loading && !stats) {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="h-20 bg-slate-200 dark:bg-slate-800 rounded-2xl w-full" />

@@ -70,7 +70,6 @@ export const TopicNotesPage: React.FC = () => {
     if (!topicId) return;
 
     const fetchTopicAndNote = async () => {
-      setLoading(true);
       try {
         // Fetch note
         const res = await api.get(`/topics/${topicId}/notes`);
@@ -314,7 +313,7 @@ export const TopicNotesPage: React.FC = () => {
         )}
         {/* Editor Body */}
         <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8 bg-white dark:bg-slate-900 focus-within:ring-0">
-          {loading ? (
+          {loading && !topic ? (
             <div className="flex items-center justify-center h-48 text-slate-400">
               Loading note content...
             </div>

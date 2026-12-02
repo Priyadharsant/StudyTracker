@@ -353,7 +353,7 @@ export const SubjectDetailPage: React.FC = () => {
     }
   };
 
-  if (loading || !subject) {
+  if (!subject) {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-3xl" />

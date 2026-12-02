@@ -343,7 +343,7 @@ export const SearchPage: React.FC = () => {
         </div>
       )}
 
-      {loading ? (
+      {loading && totalResultsCount === 0 ? (
         <div className="py-12 text-center text-slate-400 animate-pulse text-sm">
           Searching through your workspace...
         </div>
