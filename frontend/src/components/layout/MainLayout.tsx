@@ -14,12 +14,14 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { AiChatPage } from '../../pages/AiChatPage';
 
 export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const { theme } = useTheme();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [floatingTutorOpen, setFloatingTutorOpen] = useState(false);
 
   const navItems = [
     { label: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -233,6 +235,29 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
           );
         })}
       </nav>
+
+      {!isActive('/chat') && (
+        <>
+          {floatingTutorOpen ? (
+            <section
+              aria-label="Floating AI Tutor"
+              className="fixed inset-0 z-[60] md:inset-auto md:bottom-24 md:right-6 md:h-[min(720px,calc(100dvh-7rem))] md:w-[min(440px,calc(100vw-3rem))] md:rounded-2xl md:shadow-2xl"
+            >
+              <AiChatPage floating onClose={() => setFloatingTutorOpen(false)} />
+            </section>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setFloatingTutorOpen(true)}
+              aria-label="Open AI Tutor"
+              title="Ask AI Tutor"
+              className="fixed z-50 right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-900/30 ring-1 ring-white/20 transition hover:scale-105 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+            >
+              <Sparkles className="h-6 w-6" />
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 };

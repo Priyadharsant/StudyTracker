@@ -10,7 +10,8 @@ import {
   Loader2,
   User,
   Bot,
-  ChevronDown
+  ChevronDown,
+  X
 } from 'lucide-react';
 import api from '../services/api';
 import { Subject } from '../types';
@@ -26,7 +27,12 @@ interface ChatMessage {
   timestamp: string;
 }
 
-export const AiChatPage: React.FC = () => {
+interface AiChatPageProps {
+  floating?: boolean;
+  onClose?: () => void;
+}
+
+export const AiChatPage: React.FC<AiChatPageProps> = ({ floating = false, onClose }) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -179,77 +185,69 @@ export const AiChatPage: React.FC = () => {
     return <MarkdownViewer content={text} className={isUser ? 'markdown-viewer--user' : ''} compact />;
   };
 
-  const selectedSubject = subjects.find(s => s._id === selectedSubjectId);
-
   return (
-    <div className="h-full min-h-0 w-full flex flex-col bg-white dark:bg-slate-950 border-y border-slate-200 dark:border-slate-800 md:border-x-0 rounded-none shadow-none overflow-hidden animate-in fade-in">
+    <div className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-slate-950 border-y border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in ${floating ? 'md:rounded-2xl md:border md:shadow-2xl' : 'md:border-x-0 rounded-none shadow-none'}`}>
       {/* Top Header */}
-      <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-slate-900 dark:text-white">
-                AI Study Tutor
-              </h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                1-on-1 Doubts
-              </span>
+      <div className="ai-tutor-header-container shrink-0 bg-slate-50/80 dark:bg-slate-900/80">
+        <div className={`ai-tutor-header${floating ? ' ai-tutor-header--floating' : ''}`}>
+          <div className="ai-tutor-header__identity">
+            <div className="ai-tutor-header__brand">
+              <div className="ai-tutor-header__icon">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="ai-tutor-header__copy">
+                  <h1 className="ai-tutor-header__title">AI Study Tutor</h1>
+                  <span className="ai-tutor-header__badge">1-on-1 Doubts</span>
+                </div>
+                <p className="hidden sm:block text-xs text-slate-500">
+                  Personalized syllabus doubt clearance, problem solving & revision
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-slate-500">
-              Personalized syllabus doubt clearance, problem solving & revision
-            </p>
           </div>
-        </div>
 
-        {/* Subject Scope Selector & Clear Chat */}
-        <div className="flex items-center gap-2">
-          <CustomSelect
-            value={selectedSubjectId}
-            onChange={(val) => setSelectedSubjectId(val)}
-            icon={<BookOpen className="w-3.5 h-3.5 text-purple-600" />}
-            options={[
-              { value: 'all', label: 'All Subjects (General Tutor)' },
-              ...subjects.map((sub) => ({
-                value: sub._id,
-                label: sub.name,
-                color: sub.color
-              }))
-            ]}
-          />
+          <div className="ai-tutor-header__controls">
+            <CustomSelect
+              value={selectedSubjectId}
+              onChange={(val) => setSelectedSubjectId(val)}
+              className="ai-tutor-header__subject-picker"
+              buttonClassName="h-11 ai-tutor-header__picker-button"
+              size="md"
+              icon={<BookOpen className="w-3.5 h-3.5 text-purple-600" />}
+              options={[
+                { value: 'all', label: 'All subjects' },
+                ...subjects.map((sub) => ({
+                  value: sub._id,
+                  label: sub.name,
+                  color: sub.color
+                }))
+              ]}
+            />
 
-          <button
-            type="button"
-            onClick={() => setClearConfirmOpen(true)}
-            className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
-            title="Clear conversation"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setClearConfirmOpen(true)}
+              className="ai-tutor-header__action-button text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              title="Clear conversation"
+              aria-label="Clear conversation"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="ai-tutor-header__action-button ai-tutor-header__close-button"
+              title="Close AI Tutor"
+              aria-label="Close AI Tutor"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
-
-      {/* Scope Banner if subject is selected */}
-      {selectedSubject && (
-        <div className="px-5 py-2 bg-purple-50/70 dark:bg-purple-950/30 border-b border-purple-100 dark:border-purple-900/50 flex items-center justify-between text-xs text-purple-700 dark:text-purple-300">
-          <span className="flex items-center gap-1.5 font-medium truncate">
-            <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: selectedSubject.color || '#8B5CF6' }}
-            />
-            Grounded in: <strong>{selectedSubject.name}</strong> syllabus & notes
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedSubjectId('all')}
-            className="text-[11px] font-semibold underline hover:text-purple-900 dark:hover:text-purple-100"
-          >
-            Reset to General
-          </button>
-        </div>
-      )}
 
       {/* Chat Messages Stream */}
       <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-4 bg-slate-50/40 dark:bg-slate-950">

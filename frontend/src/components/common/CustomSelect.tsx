@@ -15,6 +15,7 @@ interface CustomSelectProps {
   placeholder?: string;
   icon?: React.ReactNode;
   className?: string;
+  buttonClassName?: string;
   dropdownClassName?: string;
   size?: 'sm' | 'md';
 }
@@ -26,6 +27,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   placeholder = 'Select option...',
   icon,
   className = '',
+  buttonClassName = '',
   dropdownClassName = '',
   size = 'sm'
 }) => {
@@ -49,9 +51,11 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={selectedOption?.label || placeholder}
+        title={selectedOption?.label || placeholder}
         className={`w-full flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-hidden focus:ring-2 focus:ring-blue-500/30 transition shadow-2xs ${
           size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2 text-sm'
-        }`}
+        } ${buttonClassName}`}
       >
         <div className="flex items-center gap-2 truncate">
           {icon && <span className="shrink-0 text-slate-400">{icon}</span>}
