@@ -203,10 +203,10 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       )}
 
       {/* Main Content Viewport */}
-      <main className={`flex-1 min-h-0 min-w-0 overflow-y-auto ${isActive('/chat') ? 'overflow-hidden' : ''}`}>
+      <main className={`flex-1 min-h-0 min-w-0 ${isActive('/chat') ? 'overflow-hidden' : 'overflow-y-auto'}`}>
         <div className={isActive('/chat')
-          ? 'h-full w-full max-w-none p-0'
-          : 'max-w-7xl mx-auto px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8'}>
+          ? 'h-full min-h-0 w-full max-w-none p-0'
+          : 'max-w-7xl mx-auto px-3 py-4 sm:p-6 lg:p-8'}>
           {children}
         </div>
       </main>
