@@ -32,6 +32,21 @@ interface AiChatPageProps {
   onClose?: () => void;
 }
 
+const ChatMessageBubble = React.memo(({ msg }: { msg: ChatMessage }) => {
+  const isUser = msg.role === 'user';
+  return (
+    <div className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+      <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold shadow-2xs ${isUser ? 'bg-blue-600 text-white' : 'bg-gradient-to-tr from-purple-600 to-indigo-600 text-white'}`}>
+        {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+      </div>
+      <div className={`max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${isUser ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-[#172a48] text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-[#29415f]'}`}>
+        <div className="space-y-1"><MarkdownViewer content={msg.content} className={isUser ? 'markdown-viewer--user' : ''} compact /></div>
+        <span className={`text-[10px] block mt-1.5 ${isUser ? 'text-blue-200 text-right' : 'text-slate-400'}`}>{msg.timestamp}</span>
+      </div>
+    </div>
+  );
+});
+
 export const AiChatPage: React.FC<AiChatPageProps> = ({ floating = false, onClose }) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -180,11 +195,6 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({ floating = false, onClos
     { label: 'Cheat-sheet', text: 'Provide a concise formula and key takeaways cheat-sheet for rapid revision.' }
   ];
 
-  // Helper to format markdown cleanly with bold, italic, lists, and code blocks
-  const renderMessageContent = (text: string, isUser: boolean) => {
-    return <MarkdownViewer content={text} className={isUser ? 'markdown-viewer--user' : ''} compact />;
-  };
-
   return (
     <div className={`h-full min-h-0 w-full flex flex-col bg-white dark:bg-slate-950 border-y border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in ${floating ? 'md:rounded-2xl md:border md:shadow-2xl' : 'md:border-x-0 rounded-none shadow-none'}`}>
       {/* Top Header */}
@@ -251,44 +261,7 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({ floating = false, onClos
 
       {/* Chat Messages Stream */}
       <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-4 bg-slate-50/40 dark:bg-slate-950">
-        {messages.map((msg) => {
-          const isUser = msg.role === 'user';
-          return (
-            <div
-              key={msg.id}
-              className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
-            >
-              <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold shadow-2xs ${
-                  isUser
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gradient-to-tr from-purple-600 to-indigo-600 text-white'
-                }`}
-              >
-                {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-              </div>
-
-              <div
-                className={`max-w-[88%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
-                  isUser
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-[#172a48] text-slate-800 dark:text-slate-100 border border-slate-200/60 dark:border-[#29415f]'
-                }`}
-              >
-                <div className="space-y-1">
-                  {renderMessageContent(msg.content, isUser)}
-                </div>
-                <span
-                  className={`text-[10px] block mt-1.5 ${
-                    isUser ? 'text-blue-200 text-right' : 'text-slate-400'
-                  }`}
-                >
-                  {msg.timestamp}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+        {messages.map((msg) => <ChatMessageBubble key={msg.id} msg={msg} />)}
 
         {/* Loading Bubble */}
         {loading && (

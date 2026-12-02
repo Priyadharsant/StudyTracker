@@ -9,11 +9,12 @@ import { CreationChoiceModal } from '../components/common/CreationChoiceModal';
 import { ShareSubjectModal } from '../components/subject/ShareSubjectModal';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { getPageCache, setPageCache } from '../services/pageCache';
 
 export const SubjectsPage: React.FC = () => {
   const { toast } = useToast();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [subjects, setSubjects] = useState<Subject[]>(() => getPageCache<Subject[]>('subjects') || []);
+  const [loading, setLoading] = useState(() => !getPageCache<Subject[]>('subjects'));
   const [search, setSearch] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [choiceModalOpen, setChoiceModalOpen] = useState(false);
@@ -35,6 +36,7 @@ export const SubjectsPage: React.FC = () => {
       const res = await api.get('/subjects');
       if (res.data.success) {
         setSubjects(res.data.subjects || []);
+        setPageCache('subjects', res.data.subjects || []);
       }
     } catch {
       toast('Failed to load subjects', 'error');

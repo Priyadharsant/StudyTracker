@@ -7,11 +7,12 @@ import { RevisionNotesModal } from '../components/notes/RevisionNotesModal';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { MarkdownViewer } from '../components/common/MarkdownViewer';
+import { getPageCache, setPageCache } from '../services/pageCache';
 
 export const NotesPage: React.FC = () => {
   const { toast } = useToast();
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [notes, setNotes] = useState<Note[]>(() => getPageCache<Note[]>('notes') || []);
+  const [loading, setLoading] = useState(() => !getPageCache<Note[]>('notes'));
   const [search, setSearch] = useState('');
 
   // Active note for modal editor
@@ -23,6 +24,7 @@ export const NotesPage: React.FC = () => {
       const res = await api.get('/notes');
       if (res.data.success) {
         setNotes(res.data.notes || []);
+        setPageCache('notes', res.data.notes || []);
       }
     } catch {
       toast('Failed to load notes', 'error');

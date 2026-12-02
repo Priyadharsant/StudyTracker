@@ -42,15 +42,17 @@ import { ShareSubjectModal } from '../components/subject/ShareSubjectModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { useToast } from '../contexts/ToastContext';
+import { getPageCache, setPageCache } from '../services/pageCache';
 
 export const SubjectDetailPage: React.FC = () => {
   const { id: subjectId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [subject, setSubject] = useState<Subject | null>(null);
-  const [units, setUnits] = useState<Unit[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedDetail = getPageCache<{ subject: Subject; units: Unit[] }>(`subject:${subjectId}`);
+  const [subject, setSubject] = useState<Subject | null>(cachedDetail?.subject || null);
+  const [units, setUnits] = useState<Unit[]>(cachedDetail?.units || []);
+  const [loading, setLoading] = useState(() => !cachedDetail);
 
   // Search and Filter within this subject
   const [topicSearch, setTopicSearch] = useState('');
@@ -104,6 +106,9 @@ export const SubjectDetailPage: React.FC = () => {
       }
       if (unitsRes.data.success) {
         setUnits(unitsRes.data.units || []);
+      }
+      if (subRes.data.success && unitsRes.data.success) {
+        setPageCache(`subject:${subjectId}`, { subject: subRes.data.subject, units: unitsRes.data.units || [] });
       }
     } catch {
       toast('Failed to load subject details', 'error');

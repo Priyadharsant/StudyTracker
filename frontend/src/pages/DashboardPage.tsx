@@ -22,6 +22,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { getPageCache, setPageCache } from '../services/pageCache';
+
+type DashboardCache = { stats: DashboardStats | null; subjectCards: Subject[]; recentlyStudied: Topic[]; recentNotes: Note[] };
+const cachedDashboard = () => getPageCache<DashboardCache>('dashboard');
 
 const getNoteExcerpt = (markdown: string): string => {
   const plainText = markdown
@@ -46,11 +50,11 @@ const getNoteExcerpt = (markdown: string): string => {
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [subjectCards, setSubjectCards] = useState<Subject[]>([]);
-  const [recentlyStudied, setRecentlyStudied] = useState<Topic[]>([]);
-  const [recentNotes, setRecentNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats | null>(() => cachedDashboard()?.stats || null);
+  const [subjectCards, setSubjectCards] = useState<Subject[]>(() => cachedDashboard()?.subjectCards || []);
+  const [recentlyStudied, setRecentlyStudied] = useState<Topic[]>(() => cachedDashboard()?.recentlyStudied || []);
+  const [recentNotes, setRecentNotes] = useState<Note[]>(() => cachedDashboard()?.recentNotes || []);
+  const [loading, setLoading] = useState(() => !cachedDashboard());
 
   // Quick subject create dialog state
   const [choiceModalOpen, setChoiceModalOpen] = useState(false);
@@ -80,6 +84,12 @@ export const DashboardPage: React.FC = () => {
         setSubjectCards(res.data.subjectCards || []);
         setRecentlyStudied(res.data.recentlyStudiedTopics || []);
         setRecentNotes(res.data.recentlyUpdatedNotes || []);
+        setPageCache<DashboardCache>('dashboard', {
+          stats: res.data.stats,
+          subjectCards: res.data.subjectCards || [],
+          recentlyStudied: res.data.recentlyStudiedTopics || [],
+          recentNotes: res.data.recentlyUpdatedNotes || []
+        });
       }
     } catch {
       toast('Failed to load dashboard data', 'error');
