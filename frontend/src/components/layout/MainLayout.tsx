@@ -36,7 +36,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
   };
 
   return (
-    <div className="h-dvh min-h-dvh overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors duration-200">
+    <div className="h-dvh min-h-0 overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row transition-colors duration-200">
       {/* Mobile Top Header */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
         <Link to="/" className="flex items-center gap-2.5 font-bold text-base text-blue-600 dark:text-blue-400">
@@ -203,9 +203,9 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
       )}
 
       {/* Main Content Viewport */}
-      <main className={`flex-1 min-h-0 min-w-0 ${isActive('/chat') ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+      <main className={`flex-1 min-h-0 min-w-0 ${isActive('/chat') ? 'overflow-hidden' : 'overflow-y-auto overscroll-y-contain'}`}>
         <div className={isActive('/chat')
-          ? 'h-full min-h-0 w-full max-w-none p-0'
+          ? 'h-full min-h-0 w-full max-w-none p-0 flex flex-col'
           : 'max-w-7xl mx-auto px-3 py-4 sm:p-6 lg:p-8'}>
           {children}
         </div>

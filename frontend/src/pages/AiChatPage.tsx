@@ -34,7 +34,7 @@ export const AiChatPage: React.FC = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('all');
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   // Load user subjects for scope filter
   useEffect(() => {
@@ -82,7 +82,8 @@ export const AiChatPage: React.FC = () => {
   };
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -251,7 +252,7 @@ export const AiChatPage: React.FC = () => {
       )}
 
       {/* Chat Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/40 dark:bg-slate-950">
+      <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 space-y-4 bg-slate-50/40 dark:bg-slate-950">
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           return (
@@ -304,11 +305,10 @@ export const AiChatPage: React.FC = () => {
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Quick Prompts Chips */}
-      <div className="px-4 sm:px-6 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+      <div className="px-4 sm:px-6 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar shrink-0">
         <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
           <HelpCircle className="w-3.5 h-3.5 text-purple-500" /> Prompts:
         </span>
