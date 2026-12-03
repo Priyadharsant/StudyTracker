@@ -241,7 +241,7 @@ export const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }
           {floatingTutorOpen ? (
             <section
               aria-label="Floating AI Tutor"
-              className="fixed inset-0 z-[60] md:inset-auto md:bottom-24 md:right-6 md:h-[min(720px,calc(100dvh-7rem))] md:w-[min(440px,calc(100vw-3rem))] md:rounded-2xl md:shadow-2xl"
+              className="fixed inset-0 z-[60] md:inset-auto md:bottom-24 md:right-6 md:h-[min(760px,calc(100dvh-7rem))] md:w-[min(440px,calc(100vw-3rem))] md:rounded-2xl md:shadow-2xl"
             >
               <AiChatPage floating onClose={() => setFloatingTutorOpen(false)} />
             </section>

@@ -4,7 +4,6 @@ import {
   Send,
   Trash2,
   BookOpen,
-  HelpCircle,
   Code2,
   FileText,
   Loader2,
@@ -278,11 +277,8 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({ floating = false, onClos
 
       </div>
 
-      {/* Quick Prompts Chips */}
+      {/* Quick suggestion chips */}
       <div className="px-4 sm:px-6 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar shrink-0">
-        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
-          <HelpCircle className="w-3.5 h-3.5 text-purple-500" /> Prompts:
-        </span>
         {quickPrompts.map((q, idx) => (
           <button
             key={idx}

@@ -14,7 +14,6 @@ import {
 import api from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { MarkdownViewer } from '../common/MarkdownViewer';
-import { NotesThemeToggle } from '../common/NotesThemeToggle';
 
 interface AiNoteGeneratorModalProps {
   isOpen: boolean;
@@ -159,7 +158,6 @@ export const AiNoteGeneratorModal: React.FC<AiNoteGeneratorModalProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <NotesThemeToggle />
             <button
               onClick={onClose}
               className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"

@@ -263,9 +263,10 @@ const markMarkdownCodeBlocks = (markerClass: string) => () => (tree: any) => {
 
 const CopyableCodeBlock: React.FC<{
   code: string;
+  language?: string;
   children: React.ReactNode;
   preProps: React.HTMLAttributes<HTMLPreElement>;
-}> = ({ code, children, preProps }) => {
+}> = ({ code, language, children, preProps }) => {
   const [feedback, setFeedback] = useState<'idle' | 'success' | 'error'>('idle');
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -287,6 +288,7 @@ const CopyableCodeBlock: React.FC<{
   return (
     <div className="markdown-code-block">
       <div className="markdown-code-block__toolbar">
+        <span className="markdown-code-block__language">{language || 'Code'}</span>
         <button
           type="button"
           className={`markdown-code-block__copy${feedback === 'success' ? ' is-success' : feedback === 'error' ? ' is-error' : ''}`}
@@ -317,7 +319,7 @@ const createComponents = (markerClass: string): Components => ({
         return <MermaidBlock source={getCodeText(child.props.children).replace(/\n$/, '')} />;
       }
       if (childClassNames.includes(markerClass)) {
-        return <CopyableCodeBlock code={getCodeText(child.props.children)} preProps={props}>{children}</CopyableCodeBlock>;
+        return <CopyableCodeBlock code={getCodeText(child.props.children)} language={language} preProps={props}>{children}</CopyableCodeBlock>;
       }
     }
     return <pre {...props}>{children}</pre>;

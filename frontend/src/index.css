@@ -506,7 +506,8 @@ body {
   background: hsl(var(--code-background));
   margin: 0.75rem 0 1rem;
 }
-.markdown-code-block__toolbar { display: flex; justify-content: flex-end; padding: 0.25rem 0.35rem 0; }
+.markdown-code-block__toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.35rem 0; }
+.markdown-code-block__language { flex: 1; padding-left: 0.45rem; color: hsl(var(--muted-foreground)); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .markdown-code-block__copy {
   display: inline-flex;
   width: 44px;
