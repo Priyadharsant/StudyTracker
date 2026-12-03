@@ -23,9 +23,25 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import DOMPurify from 'dompurify';
 import { useTheme } from '../../contexts/ThemeContext';
-import { Check, Copy, XCircle } from 'lucide-react';
+import { Braces, Check, Code2, Copy, Database, Terminal, XCircle } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/github.css';
+
+const languageLabels: Record<string, string> = {
+  javascript: 'JS', js: 'JS', jsx: 'JSX', mjs: 'JS', cjs: 'JS',
+  typescript: 'TS', ts: 'TS', tsx: 'TSX',
+  python: 'Py', py: 'Py', python3: 'Py',
+  cpp: 'C++', 'c++': 'C++', cc: 'C++', cxx: 'C++', c: 'C', csharp: 'C#', 'c#': 'C#', cs: 'C#',
+  java: 'Java', jv: 'Java', go: 'Go', golang: 'Go', rust: 'Rust', rs: 'Rust', ruby: 'Ruby', rb: 'Ruby', php: 'PHP',
+  swift: 'Swift', kotlin: 'Kt', kt: 'Kt', dart: 'Dart', scala: 'Scala', r: 'R', lua: 'Lua', perl: 'Perl', pl: 'Perl',
+  html: 'HTML', xml: 'XML', css: 'CSS', scss: 'SCSS', sass: 'Sass', less: 'Less', markdown: 'MD', md: 'MD',
+  json: 'JSON', jsonc: 'JSONC', yaml: 'YAML', yml: 'YAML', toml: 'TOML', ini: 'INI', csv: 'CSV',
+  sql: 'SQL', graphql: 'GQL', gql: 'GQL', protobuf: 'Proto', proto: 'Proto',
+  bash: 'SH', sh: 'SH', shell: 'CLI', terminal: 'CLI', console: 'CLI', command: 'CLI', cmd: 'CLI',
+  powershell: 'PS', pwsh: 'PS', ps1: 'PS', batch: 'BAT', bat: 'BAT', dockerfile: 'Docker', makefile: 'Make',
+};
+const terminalLanguages = new Set(['bash', 'sh', 'shell', 'terminal', 'console', 'command', 'cmd', 'powershell', 'pwsh', 'ps1', 'batch', 'bat']);
+const dataLanguages = new Set(['json', 'jsonc', 'yaml', 'yml', 'toml', 'ini', 'csv', 'protobuf', 'proto']);
 
 interface MarkdownViewerProps {
   content: string | null | undefined;
@@ -267,6 +283,14 @@ const CopyableCodeBlock: React.FC<{
   children: React.ReactNode;
   preProps: React.HTMLAttributes<HTMLPreElement>;
 }> = ({ code, language, children, preProps }) => {
+  const normalizedLanguage = language?.toLowerCase() || '';
+  const LanguageIcon = terminalLanguages.has(normalizedLanguage)
+    ? Terminal
+    : normalizedLanguage === 'sql'
+      ? Database
+      : dataLanguages.has(normalizedLanguage)
+        ? Braces
+        : Code2;
   const [feedback, setFeedback] = useState<'idle' | 'success' | 'error'>('idle');
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -288,7 +312,10 @@ const CopyableCodeBlock: React.FC<{
   return (
     <div className="markdown-code-block">
       <div className="markdown-code-block__toolbar">
-        <span className="markdown-code-block__language">{language || 'Code'}</span>
+        <span className="markdown-code-block__language" title={language || 'Code'} aria-label={`Code language: ${language || 'Code'}`}>
+          <LanguageIcon aria-hidden="true" />
+          <span>{languageLabels[language?.toLowerCase() || ''] || language || 'Code'}</span>
+        </span>
         <button
           type="button"
           className={`markdown-code-block__copy${feedback === 'success' ? ' is-success' : feedback === 'error' ? ' is-error' : ''}`}
