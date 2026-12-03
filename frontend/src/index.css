@@ -506,9 +506,9 @@ body {
   background: hsl(var(--code-background));
   margin: 0.75rem 0 1rem;
 }
-.markdown-code-block__toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.35rem 0; }
-.markdown-code-block__language { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; gap: 2px; overflow: hidden; border-radius: 0.5rem; color: hsl(var(--muted-foreground)); font-size: 0.55rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.01em; white-space: nowrap; }
-.markdown-code-block__language svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.markdown-code-block__toolbar { display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.35rem 0; }
+.markdown-code-block__language { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; gap: 4px; overflow: hidden; border-radius: 0.5rem; color: hsl(var(--muted-foreground)); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0; white-space: nowrap; }
+.markdown-code-block__language svg { width: 14px; height: 14px; flex: 0 0 14px; }
 .markdown-code-block__copy {
   display: inline-flex;
   width: 44px;
